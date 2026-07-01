@@ -128,9 +128,9 @@ html {
    Implemented with clip-path so it renders identically on ALL browsers
    (corner-shape is Chromium-only, so it is not used here). One shared polygon
    is applied to surfaces, controls, badges and icon chips; the size is tuned
-   per element via --edge-bevel. Elevated surfaces use filter: drop-shadow so
-   the shadow follows the chamfer (a box-shadow would be clipped away). The two
-   cut corners leave their diagonal border open — on brand with the logo.
+   per element via --edge-bevel. The two cut corners leave their diagonal
+   border open — on brand with the logo. (Surfaces carry no drop-shadow: see
+   the note on the surface rule below for why.)
 --------------------------------------------------------------------------- */
 :root {
   --edge-bevel: 0.5rem;
@@ -168,7 +168,12 @@ html {
   );
 }
 
-/* Elevated surfaces: shadow follows the chamfer (box-shadow would be clipped) */
+/* Larger chamfer on surfaces. NOTE: we intentionally do NOT add a shadow here.
+   A box-shadow would be clipped by clip-path, and filter: drop-shadow (the only
+   way to make a shadow follow the chamfer) establishes a containing block that
+   traps position: fixed descendants — which would confine modals opened from
+   inside a card to that card's box. Depth comes from the layered base-200 /
+   base-100 surfaces plus the hairline border instead. */
 .edge-surface,
 .card,
 .panel,
@@ -180,9 +185,6 @@ html {
 .miner-tile,
 .stat-card {
   --edge-bevel: 0.6rem;
-  filter:
-    drop-shadow(0 1px 2px oklch(0% 0 0 / 0.3))
-    drop-shadow(0 6px 14px oklch(0% 0 0 / 0.25));
 }
 
 /* Per-element chamfer sizes */
