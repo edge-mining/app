@@ -67,20 +67,22 @@ import { computed } from "vue";
     <!-- Header -->
     <div class="flex items-start justify-between p-4 pb-3">
       <div class="flex items-center gap-3">
-        <!-- Icon Container -->
-        <div
-          class="relative flex h-12 w-12 items-center justify-center rounded-xl backdrop-blur-sm"
-          :class="mergedStyle.iconBgColor"
-        >
-          <slot name="icon">
-            <component
-              v-if="icon"
-              :is="icon"
-              :size="iconSize"
-              weight="duotone"
-              :class="mergedStyle.iconColor"
-            />
-          </slot>
+        <!-- Icon Container (beveled chip + pulse kept outside so it isn't clipped) -->
+        <div class="relative flex-shrink-0">
+          <div
+            class="edge-bevel flex h-12 w-12 items-center justify-center"
+            :class="mergedStyle.iconBgColor"
+          >
+            <slot name="icon">
+              <component
+                v-if="icon"
+                :is="icon"
+                :size="iconSize"
+                weight="duotone"
+                :class="mergedStyle.iconColor"
+              />
+            </slot>
+          </div>
           <!-- Optional pulse indicator -->
           <span v-if="pulse" class="absolute -top-1 -right-1 h-3 w-3">
             <span

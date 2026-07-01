@@ -29,7 +29,7 @@ const workers = computed(() => pool.value?.workers || []);
 </script>
 
 <template>
-  <div class="rounded-xl border border-base-300/50 bg-base-200 overflow-hidden">
+  <div class="edge-corner rounded-xl border border-base-300/50 bg-base-200 overflow-hidden">
     <div class="flex items-center justify-between px-4 py-3 border-b border-base-300/10">
       <div class="flex items-center gap-2">
         <PhUsersFour :size="16" class="text-sky-400" />

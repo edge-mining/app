@@ -125,6 +125,81 @@ html {
   @apply border-base-300 text-base-content/60 bg-base-100;
 }
 
+/* ---------------------------------------------------------------------------
+   Edge brand motif — 45° corner treatments echoing the logo (chamfered edges).
+   Two reusable primitives create a recognizable brand fingerprint:
+   - .edge-bevel : cuts the top-left + bottom-right corners (for solid, shadow-
+     less elements: buttons, badges, icon chips, active nav). Border/shadow are
+     not needed on these, so clipping them is fine.
+   - .edge-corner : paints a small primary wedge in the top-right corner as a
+     background layer, so bordered/elevated surfaces (cards, modals, KPI) keep
+     their border and drop shadow while still carrying the motif.
+--------------------------------------------------------------------------- */
+:root {
+  --edge-bevel: 0.5rem;
+}
+
+.edge-bevel {
+  border-radius: 0 !important;
+  clip-path: polygon(
+    var(--edge-bevel) 0,
+    100% 0,
+    100% calc(100% - var(--edge-bevel)),
+    calc(100% - var(--edge-bevel)) 100%,
+    0 100%,
+    0 var(--edge-bevel)
+  );
+}
+
+.edge-corner,
+.card,
+.panel,
+.modal-box,
+.kpi-card,
+.chart-panel {
+  background-image: linear-gradient(
+    225deg,
+    var(--color-primary) 0,
+    var(--color-primary) 0.62rem,
+    transparent 0.62rem
+  );
+  background-repeat: no-repeat;
+  background-position: top right;
+  background-size: 1.2rem 1.2rem;
+}
+
+/* Solid brand buttons carry the chamfer as their actual shape.
+   Excludes icon (circle/square), outline and joined buttons where clipping the
+   corners would break the border or the join seam. */
+.btn-primary:not(.btn-circle):not(.btn-square):not(.btn-outline):not(.join-item),
+.btn-secondary:not(.btn-circle):not(.btn-square):not(.btn-outline):not(.join-item),
+.btn-accent:not(.btn-circle):not(.btn-square):not(.btn-outline):not(.join-item) {
+  --edge-bevel: 0.45rem;
+  border-radius: 0;
+  clip-path: polygon(
+    var(--edge-bevel) 0,
+    100% 0,
+    100% calc(100% - var(--edge-bevel)),
+    calc(100% - var(--edge-bevel)) 100%,
+    0 100%,
+    0 var(--edge-bevel)
+  );
+}
+
+/* Status pills echo the motif at a smaller scale */
+.status-badge {
+  --edge-bevel: 0.35rem;
+  border-radius: 0;
+  clip-path: polygon(
+    var(--edge-bevel) 0,
+    100% 0,
+    100% calc(100% - var(--edge-bevel)),
+    calc(100% - var(--edge-bevel)) 100%,
+    0 100%,
+    0 var(--edge-bevel)
+  );
+}
+
 /* Modal styling - layered surface with pronounced elevation */
 .modal-backdrop {
   background-color: oklch(0% 0 0 / 0.7);
