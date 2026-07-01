@@ -212,13 +212,6 @@ html {
   border-radius: 0 !important;
 }
 
-/* Toggles: chamfer via corner-shape only (a hard clip-path would cut the round
-   knob). Beveled where corner-shape is supported, gracefully rounded elsewhere.
-   A fully cross-browser beveled toggle needs a bespoke redesign. */
-.toggle {
-  corner-shape: bevel;
-}
-
 /* Modal styling - layered surface with pronounced elevation */
 .modal-backdrop {
   background-color: oklch(0% 0 0 / 0.7);

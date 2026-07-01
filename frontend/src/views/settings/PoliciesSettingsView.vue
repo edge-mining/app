@@ -6,6 +6,7 @@ import PolicyFormModal from "../../components/policies/PolicyFormModal.vue";
 import RuleConditionBuilder from "../../components/policies/RuleConditionBuilder.vue";
 import ConfirmDialog from "../../components/ConfirmDialog.vue";
 import ResourceId from "../../components/ResourceId.vue";
+import EdgeToggle from "../../components/EdgeToggle.vue";
 import type {
   OptimizationPolicy,
   AutomationRule,
@@ -718,12 +719,12 @@ const filteredAvailableRules = computed(() => {
             >
               <!-- Toggle -->
               <div class="flex-shrink-0">
-                <input
-                  type="checkbox"
-                  class="toggle toggle-success toggle-sm"
-                  :checked="rule.enabled"
-                  @change="handleToggleRuleEnabled(rule)"
+                <EdgeToggle
+                  size="sm"
+                  color="success"
+                  :model-value="rule.enabled"
                   title="Toggle rule enabled/disabled"
+                  @update:model-value="handleToggleRuleEnabled(rule)"
                 />
               </div>
 
@@ -822,12 +823,12 @@ const filteredAvailableRules = computed(() => {
             >
               <!-- Toggle -->
               <div class="flex-shrink-0">
-                <input
-                  type="checkbox"
-                  class="toggle toggle-error toggle-sm"
-                  :checked="rule.enabled"
-                  @change="handleToggleRuleEnabled(rule)"
+                <EdgeToggle
+                  size="sm"
+                  color="error"
+                  :model-value="rule.enabled"
                   title="Toggle rule enabled/disabled"
+                  @update:model-value="handleToggleRuleEnabled(rule)"
                 />
               </div>
 
@@ -1057,15 +1058,12 @@ const filteredAvailableRules = computed(() => {
 
               <!-- Enabled Toggle -->
               <div class="flex items-center justify-between md:justify-start md:gap-6 bg-base-300/30 rounded-lg px-4 py-3">
-                <label class="cursor-pointer flex items-center gap-3">
-                  <input
-                    v-model="activeRule.enabled"
-                    type="checkbox"
-                    class="toggle"
-                    :class="currentRuleType === 'start' ? 'toggle-success' : 'toggle-error'"
-                  />
+                <EdgeToggle
+                  v-model="activeRule.enabled"
+                  :color="currentRuleType === 'start' ? 'success' : 'error'"
+                >
                   <span class="font-medium">Enabled</span>
-                </label>
+                </EdgeToggle>
               </div>
             </div>
           </div>
@@ -1190,11 +1188,11 @@ const filteredAvailableRules = computed(() => {
                 </template>
               </span>
             </div>
-            <label class="cursor-pointer flex items-center gap-2 flex-shrink-0">
+            <div class="flex items-center gap-2 flex-shrink-0">
               <span class="text-xs text-base-content/50">Conditions only</span>
-              <input v-model="copyOnlyConditions" type="checkbox" class="toggle toggle-primary toggle-xs"
+              <EdgeToggle v-model="copyOnlyConditions" size="xs" color="primary"
                 title="Toggle between copying all rule settings or only conditions" />
-            </label>
+            </div>
           </div>
 
           <!-- Search -->

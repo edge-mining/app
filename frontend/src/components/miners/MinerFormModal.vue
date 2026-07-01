@@ -23,6 +23,7 @@ import {
 } from "@phosphor-icons/vue";
 import type { MinerFeature } from "../../core/models/miner";
 import { formatType } from "../../core/utils/formatters";
+import EdgeToggle from "../EdgeToggle.vue";
 
 const props = defineProps<{
   open: boolean;
@@ -720,11 +721,11 @@ function handleSave() {
                   </div>
 
                   <!-- Enable/disable toggle -->
-                  <input
-                    type="checkbox"
-                    class="toggle toggle-xs toggle-primary"
-                    :checked="feature.enabled"
-                    @change="toggleFeatureEnabled(feature.feature_type, feature.controller_id)"
+                  <EdgeToggle
+                    size="xs"
+                    color="primary"
+                    :model-value="feature.enabled"
+                    @update:model-value="toggleFeatureEnabled(feature.feature_type, feature.controller_id)"
                   />
 
                   <!-- Role badge -->
