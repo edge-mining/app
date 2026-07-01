@@ -110,7 +110,7 @@ import { computed } from "vue";
       </div>
 
       <!-- Actions -->
-      <div class="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+      <div class="flex gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
         <slot name="actions"></slot>
       </div>
     </div>

@@ -138,7 +138,7 @@ function handleCheck() {
       </div>
 
       <!-- Actions -->
-      <div class="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
+      <div class="flex gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity flex-shrink-0">
         <button
           class="btn btn-ghost btn-sm btn-square hover:bg-success/20"
           title="Check policy validity"
