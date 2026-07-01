@@ -330,7 +330,7 @@ function buildOverlaidChartOptions(title?: string) {
     xaxis: {
       type: "datetime" as const,
       labels: {
-        style: { colors: "oklch(var(--bc) / 0.4)", fontSize: "10px" },
+        style: { colors: "rgba(232, 232, 232, 0.55)", fontSize: "10px" },
         datetimeFormatter: { hour: "HH:mm", day: "dd MMM" },
       },
       axisBorder: { show: false },
@@ -338,11 +338,11 @@ function buildOverlaidChartOptions(title?: string) {
     },
     yaxis: {
       labels: {
-        style: { colors: "oklch(var(--bc) / 0.4)", fontSize: "10px" },
+        style: { colors: "rgba(232, 232, 232, 0.55)", fontSize: "10px" },
         formatter: (val: number) => `${Math.round(val)} W`,
       },
     },
-    grid: { borderColor: "oklch(var(--bc) / 0.05)", strokeDashArray: 3 },
+    grid: { borderColor: "rgba(232, 232, 232, 0.08)", strokeDashArray: 3 },
     tooltip: {
       theme: "dark",
       x: { format: "dd MMM HH:mm" },
@@ -351,10 +351,10 @@ function buildOverlaidChartOptions(title?: string) {
     legend: {
       show: true,
       position: "top" as const,
-      labels: { colors: "oklch(var(--bc) / 0.5)" },
+      labels: { colors: "rgba(232, 232, 232, 0.7)" },
     },
     dataLabels: { enabled: false },
-    ...(title ? { title: { text: title, style: { color: "oklch(var(--bc) / 0.5)", fontSize: "12px" } } } : {}),
+    ...(title ? { title: { text: title, style: { color: "rgba(232, 232, 232, 0.7)", fontSize: "12px" } } } : {}),
   };
 }
 
