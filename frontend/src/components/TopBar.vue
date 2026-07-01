@@ -44,7 +44,7 @@ const pageMeta = computed(() => PAGE_META[String(route.name)] ?? { section: "", 
       <button
         class="edge-bevel border border-base-300 text-base-content/60 size-6 flenter hover:text-base-content hover:border-base-content transition-colors"
         aria-label="Toggle sidebar"
-        @click="emit('toggleDrawer')"
+        @click.stop="emit('toggleDrawer')"
       >
         <PhCaretLeft v-if="props.showDrawer" :size="14" />
         <PhCaretRight v-else :size="14" />

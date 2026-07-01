@@ -14,6 +14,13 @@ import {
 } from "@phosphor-icons/vue";
 import VectorIcon from "./VectorIcon.vue";
 
+const props = defineProps<{
+  /** Icon-only rail (desktop collapsed state) */
+  collapsed?: boolean;
+}>();
+
+const emit = defineEmits<{ expand: [] }>();
+
 const route = useRoute();
 
 const isDashboardOpen = ref(true);
@@ -22,6 +29,16 @@ const isMiningOpen = ref(true);
 const isAutomationOpen = ref(true);
 const isHomeLoadsOpen = ref(true);
 const isClimateOpen = ref(true);
+
+// In the collapsed rail the submenus are hidden, so clicking a group icon
+// expands the sidebar instead of toggling an (invisible) submenu.
+function onSummaryClick(toggle: () => void) {
+  if (props.collapsed) {
+    emit("expand");
+    return;
+  }
+  toggle();
+}
 
 const isDashboardActive = computed(() =>
   route.path === "/" || route.path.startsWith("/dashboard")
@@ -58,68 +75,52 @@ const isClimateActive = computed(() =>
 );
 </script>
 <template>
-  <div class="sidebar-container relative h-full">
+  <div class="sidebar-container relative h-full" :class="{ 'is-collapsed': collapsed }">
     <!-- Subtle brand glow -->
     <div class="sidebar-glow"></div>
 
     <div class="navbar p-3 h-full relative z-10 items-start">
       <div class="flex-none h-full w-full">
         <!-- Brand -->
-        <div class="flex items-center gap-2.5 py-3 mb-3 pl-2">
-          <VectorIcon name="logo" class="size-8" />
-          <span class="text-base font-semibold tracking-tight text-base-content">Edge Mining</span>
+        <div class="brand flex items-center gap-2.5 py-3 mb-3 pl-2">
+          <VectorIcon name="logo" class="size-8 shrink-0" />
+          <span class="brand-name text-base font-semibold tracking-tight text-base-content">Edge Mining</span>
         </div>
 
         <!-- Monitoring -->
         <p class="eyebrow px-3 mb-1">Monitoring</p>
-        <ul class="menu px-0 w-full gap-0.5">
+        <ul class="menu px-2 w-full gap-0.5">
           <!-- Dashboard -->
           <li class="w-full">
             <details :open="isDashboardOpen">
               <summary
                 class="text-sm font-medium"
                 :class="{ 'text-primary': isDashboardActive }"
-                @click.prevent="isDashboardOpen = !isDashboardOpen"
+                :title="collapsed ? 'Dashboard' : undefined"
+                @click.prevent="onSummaryClick(() => (isDashboardOpen = !isDashboardOpen))"
               >
                 <PhPulse :size="18" />
-                Dashboard
+                <span class="nav-label">Dashboard</span>
               </summary>
               <ul class="p-1 w-full">
                 <li class="w-full">
-                  <RouterLink
-                    to="/"
-                    class="w-full text-sm"
-                    active-class="active"
-                    exact
-                  >
-                    Overview
+                  <RouterLink to="/" class="w-full text-sm" active-class="active" exact>
+                    <span class="nav-label">Overview</span>
                   </RouterLink>
                 </li>
                 <li class="w-full">
-                  <RouterLink
-                    to="/dashboard/mining"
-                    class="w-full text-sm"
-                    active-class="active"
-                  >
-                    Mining
+                  <RouterLink to="/dashboard/mining" class="w-full text-sm" active-class="active">
+                    <span class="nav-label">Mining</span>
                   </RouterLink>
                 </li>
                 <li class="w-full">
-                  <RouterLink
-                    to="/dashboard/home-loads"
-                    class="w-full text-sm"
-                    active-class="active"
-                  >
-                    Home Loads
+                  <RouterLink to="/dashboard/home-loads" class="w-full text-sm" active-class="active">
+                    <span class="nav-label">Home Loads</span>
                   </RouterLink>
                 </li>
                 <li class="w-full">
-                  <RouterLink
-                    to="/dashboard/climate"
-                    class="w-full text-sm"
-                    active-class="active"
-                  >
-                    Climate
+                  <RouterLink to="/dashboard/climate" class="w-full text-sm" active-class="active">
+                    <span class="nav-label">Climate</span>
                   </RouterLink>
                 </li>
               </ul>
@@ -129,35 +130,28 @@ const isClimateActive = computed(() =>
 
         <!-- Configuration -->
         <p class="eyebrow px-3 mt-4 mb-1">Configuration</p>
-        <ul class="menu px-0 w-full gap-0.5">
+        <ul class="menu px-2 w-full gap-0.5">
           <!-- Optimization -->
           <li class="w-full">
             <details :open="isAutomationOpen">
               <summary
                 class="text-sm font-medium"
                 :class="{ 'text-primary': isAutomationActive }"
-                @click.prevent="isAutomationOpen = !isAutomationOpen"
+                :title="collapsed ? 'Optimization' : undefined"
+                @click.prevent="onSummaryClick(() => (isAutomationOpen = !isAutomationOpen))"
               >
                 <PhGraph :size="18" />
-                Optimization
+                <span class="nav-label">Optimization</span>
               </summary>
               <ul class="p-1 w-full">
                 <li class="w-full">
-                  <RouterLink
-                    to="/settings/optimization-units"
-                    class="w-full text-sm"
-                    active-class="active"
-                  >
-                    Units
+                  <RouterLink to="/settings/optimization-units" class="w-full text-sm" active-class="active">
+                    <span class="nav-label">Units</span>
                   </RouterLink>
                 </li>
                 <li class="w-full">
-                  <RouterLink
-                    to="/settings/policies"
-                    class="w-full text-sm"
-                    active-class="active"
-                  >
-                    Policies
+                  <RouterLink to="/settings/policies" class="w-full text-sm" active-class="active">
+                    <span class="nav-label">Policies</span>
                   </RouterLink>
                 </li>
               </ul>
@@ -170,37 +164,26 @@ const isClimateActive = computed(() =>
               <summary
                 class="text-sm font-medium"
                 :class="{ 'text-primary': isEnergyActive }"
-                @click.prevent="isEnergyOpen = !isEnergyOpen"
+                :title="collapsed ? 'Energy' : undefined"
+                @click.prevent="onSummaryClick(() => (isEnergyOpen = !isEnergyOpen))"
               >
                 <PhLightning :size="18" />
-                Energy
+                <span class="nav-label">Energy</span>
               </summary>
               <ul class="p-1 w-full">
                 <li class="w-full">
-                  <RouterLink
-                    to="/settings/energy-sources"
-                    class="w-full text-sm"
-                    active-class="active"
-                  >
-                    Energy Sources
+                  <RouterLink to="/settings/energy-sources" class="w-full text-sm" active-class="active">
+                    <span class="nav-label">Energy Sources</span>
                   </RouterLink>
                 </li>
                 <li class="w-full">
-                  <RouterLink
-                    to="/settings/energy-monitors"
-                    class="w-full text-sm"
-                    active-class="active"
-                  >
-                    Energy Monitors
+                  <RouterLink to="/settings/energy-monitors" class="w-full text-sm" active-class="active">
+                    <span class="nav-label">Energy Monitors</span>
                   </RouterLink>
                 </li>
                 <li class="w-full">
-                  <RouterLink
-                    to="/settings/forecast-providers"
-                    class="w-full text-sm"
-                    active-class="active"
-                  >
-                    Forecast Providers
+                  <RouterLink to="/settings/forecast-providers" class="w-full text-sm" active-class="active">
+                    <span class="nav-label">Forecast Providers</span>
                   </RouterLink>
                 </li>
               </ul>
@@ -213,29 +196,21 @@ const isClimateActive = computed(() =>
               <summary
                 class="text-sm font-medium"
                 :class="{ 'text-primary': isHomeLoadsActive }"
-                @click.prevent="isHomeLoadsOpen = !isHomeLoadsOpen"
+                :title="collapsed ? 'Home Loads' : undefined"
+                @click.prevent="onSummaryClick(() => (isHomeLoadsOpen = !isHomeLoadsOpen))"
               >
                 <PhHouse :size="18" />
-                Home Loads
+                <span class="nav-label">Home Loads</span>
               </summary>
               <ul class="p-1 w-full">
                 <li class="w-full">
-                  <RouterLink
-                    to="/settings/home-loads"
-                    class="w-full text-sm"
-                    active-class="active"
-                    exact
-                  >
-                    Profiles
+                  <RouterLink to="/settings/home-loads" class="w-full text-sm" active-class="active" exact>
+                    <span class="nav-label">Profiles</span>
                   </RouterLink>
                 </li>
                 <li class="w-full">
-                  <RouterLink
-                    to="/settings/home-loads-training"
-                    class="w-full text-sm"
-                    active-class="active"
-                  >
-                    Training
+                  <RouterLink to="/settings/home-loads-training" class="w-full text-sm" active-class="active">
+                    <span class="nav-label">Training</span>
                   </RouterLink>
                 </li>
               </ul>
@@ -248,28 +223,21 @@ const isClimateActive = computed(() =>
               <summary
                 class="text-sm font-medium"
                 :class="{ 'text-primary': isClimateActive }"
-                @click.prevent="isClimateOpen = !isClimateOpen"
+                :title="collapsed ? 'Climate' : undefined"
+                @click.prevent="onSummaryClick(() => (isClimateOpen = !isClimateOpen))"
               >
                 <PhThermometerSimple :size="18" />
-                Climate
+                <span class="nav-label">Climate</span>
               </summary>
               <ul class="p-1 w-full">
                 <li class="w-full">
-                  <RouterLink
-                    to="/settings/climate-zones"
-                    class="w-full text-sm"
-                    active-class="active"
-                  >
-                    Zones
+                  <RouterLink to="/settings/climate-zones" class="w-full text-sm" active-class="active">
+                    <span class="nav-label">Zones</span>
                   </RouterLink>
                 </li>
                 <li class="w-full">
-                  <RouterLink
-                    to="/settings/climate-monitors"
-                    class="w-full text-sm"
-                    active-class="active"
-                  >
-                    Monitors
+                  <RouterLink to="/settings/climate-monitors" class="w-full text-sm" active-class="active">
+                    <span class="nav-label">Monitors</span>
                   </RouterLink>
                 </li>
               </ul>
@@ -282,37 +250,26 @@ const isClimateActive = computed(() =>
               <summary
                 class="text-sm font-medium"
                 :class="{ 'text-primary': isMiningActive }"
-                @click.prevent="isMiningOpen = !isMiningOpen"
+                :title="collapsed ? 'Mining' : undefined"
+                @click.prevent="onSummaryClick(() => (isMiningOpen = !isMiningOpen))"
               >
                 <PhCpu :size="18" />
-                Mining
+                <span class="nav-label">Mining</span>
               </summary>
               <ul class="p-1 w-full">
                 <li class="w-full">
-                  <RouterLink
-                    to="/settings/miners"
-                    class="w-full text-sm"
-                    active-class="active"
-                  >
-                    Miners
+                  <RouterLink to="/settings/miners" class="w-full text-sm" active-class="active">
+                    <span class="nav-label">Miners</span>
                   </RouterLink>
                 </li>
                 <li class="w-full">
-                  <RouterLink
-                    to="/settings/miner-controllers"
-                    class="w-full text-sm"
-                    active-class="active"
-                  >
-                    Miner Controllers
+                  <RouterLink to="/settings/miner-controllers" class="w-full text-sm" active-class="active">
+                    <span class="nav-label">Miner Controllers</span>
                   </RouterLink>
                 </li>
                 <li class="w-full">
-                  <RouterLink
-                    to="/settings/performance-trackers"
-                    class="w-full text-sm"
-                    active-class="active"
-                  >
-                    Performance Trackers
+                  <RouterLink to="/settings/performance-trackers" class="w-full text-sm" active-class="active">
+                    <span class="nav-label">Performance Trackers</span>
                   </RouterLink>
                 </li>
               </ul>
@@ -322,16 +279,17 @@ const isClimateActive = computed(() =>
 
         <!-- System -->
         <p class="eyebrow px-3 mt-4 mb-1">System</p>
-        <ul class="menu px-0 w-full gap-0.5">
+        <ul class="menu px-2 w-full gap-0.5">
           <!-- Integrations -->
           <li class="w-full">
             <RouterLink
               to="/settings/external-services"
               class="w-full text-sm font-medium"
               active-class="active"
+              :title="collapsed ? 'External Services' : undefined"
             >
               <PhPlug :size="18" />
-              External Services
+              <span class="nav-label">External Services</span>
             </RouterLink>
           </li>
 
@@ -341,9 +299,10 @@ const isClimateActive = computed(() =>
               to="/settings/notifiers"
               class="w-full text-sm font-medium"
               active-class="active"
+              :title="collapsed ? 'Notifiers' : undefined"
             >
               <PhBell :size="18" />
-              Notifiers
+              <span class="nav-label">Notifiers</span>
             </RouterLink>
           </li>
 
@@ -388,7 +347,7 @@ const isClimateActive = computed(() =>
 /* Menu items carry the Edge chamfer so BOTH the hover highlight and the active
    state share the same beveled shape (no rounded hover background). */
 .menu li > a,
-.menu li > summary {
+.menu summary {
   --edge-bevel: 0.5rem;
   border-radius: 0;
   clip-path: polygon(
@@ -410,5 +369,42 @@ const isClimateActive = computed(() =>
 .sidebar-container .menu li > a.active:focus {
   background-color: var(--color-primary);
   color: var(--color-primary-content);
+}
+
+/* ---------------------------------------------------------------------------
+   Collapsed rail (desktop): show only the icons.
+--------------------------------------------------------------------------- */
+.is-collapsed .nav-label,
+.is-collapsed .eyebrow,
+.is-collapsed .brand-name {
+  display: none;
+}
+
+.is-collapsed .brand {
+  justify-content: center;
+  padding-left: 0;
+}
+
+/* Hide submenus in the rail — clicking a group icon expands the sidebar */
+.is-collapsed .menu :where(details > ul) {
+  display: none;
+}
+
+/* Center the icons and drop the disclosure caret. Force an identical flex
+   layout on links and summaries so items with a submenu (rendered as
+   <summary>, which otherwise reserves space for the caret) line up with the
+   direct-link icons. */
+.is-collapsed .menu li > a,
+.is-collapsed .menu summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  /* Roomier icon button in the rail */
+  padding-inline: 0;
+  padding-block: 0.6rem;
+}
+.is-collapsed .menu summary::after {
+  display: none;
 }
 </style>

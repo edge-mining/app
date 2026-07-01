@@ -1,29 +1,57 @@
 <script setup lang="ts">
-import { ref, defineAsyncComponent, computed, watch } from "vue";
+import { ref, defineAsyncComponent, computed, watch, onMounted, onUnmounted } from "vue";
 import { useRoute } from "vue-router";
 import SidebarMenu from "./components/SidebarMenu.vue";
 import TopBar from "./components/TopBar.vue";
 import { useAppStore } from "./core/stores/appStore";
+import { useWindowSize } from "./core/composables/useWindowSize";
 import { PhCheckCircle, PhWarning, PhInfo, PhXCircle } from "@phosphor-icons/vue";
 
 const BottomBar = defineAsyncComponent(() => import("./components/BottomBar.vue"));
 
-const desktopQuery = "(min-width: 768px)";
-const isDesktop = () =>
-  typeof window !== "undefined" && window.matchMedia(desktopQuery).matches;
+const { width } = useWindowSize();
+const isWide = computed(() => width.value >= 768); // md breakpoint
 
-// Sidebar is an overlay: open by default on desktop, hidden on mobile.
-const showDrawer = ref(isDesktop());
+// Two independent states:
+// - desktop (md+): sidebar is in-flow and pushes content; the toggle collapses
+//   it to an icon-only rail (never hidden, never overlapping).
+// - mobile: sidebar is an overlay drawer, hidden by default, opened on top of
+//   the content with a backdrop and closed by clicking outside.
+const desktopCollapsed = ref(false);
+const mobileOpen = ref(false);
+const sidebarRef = ref<HTMLElement | null>(null);
+
 const route = useRoute();
 const appStore = useAppStore();
+
+// Whether the sidebar currently shows its full (expanded) content.
+const sidebarExpanded = computed(() =>
+  isWide.value ? !desktopCollapsed.value : mobileOpen.value
+);
+
+function toggleSidebar() {
+  if (isWide.value) desktopCollapsed.value = !desktopCollapsed.value;
+  else mobileOpen.value = !mobileOpen.value;
+}
 
 // On mobile, navigating closes the overlay so it does not stay on top of content.
 watch(
   () => route.fullPath,
   () => {
-    if (!isDesktop()) showDrawer.value = false;
+    if (!isWide.value) mobileOpen.value = false;
   }
 );
+
+// On mobile, clicking outside the sidebar closes the overlay. Clicks on the
+// toggle button stop propagation (see TopBar) so opening does not re-close.
+function onDocumentClick(event: MouseEvent) {
+  if (isWide.value || !mobileOpen.value) return;
+  if (sidebarRef.value?.contains(event.target as Node)) return;
+  mobileOpen.value = false;
+}
+
+onMounted(() => document.addEventListener("click", onDocumentClick));
+onUnmounted(() => document.removeEventListener("click", onDocumentClick));
 
 const toastIcon = computed(() => {
   switch (appStore.userNotification?.status) {
@@ -50,33 +78,39 @@ const toastClass = computed(() => {
   <div class="flex h-screen flex-col overflow-hidden bg-base-100">
     <TopBar
       class="relative z-40 flex-shrink-0"
-      :show-drawer="showDrawer"
-      @toggle-drawer="showDrawer = !showDrawer"
+      :show-drawer="sidebarExpanded"
+      @toggle-drawer="toggleSidebar"
     />
 
-    <!-- Content area: sidebar overlays on top, main keeps full width -->
-    <div class="relative flex-1 overflow-hidden">
+    <!-- Content area: on desktop the sidebar is in-flow and pushes the content;
+         on mobile it overlays as a drawer. -->
+    <div class="relative flex flex-1 overflow-hidden">
       <!-- Backdrop (mobile only) -->
       <Transition name="fade">
         <div
-          v-if="showDrawer"
+          v-if="mobileOpen"
           class="absolute inset-0 z-40 bg-black/60 md:hidden"
           aria-hidden="true"
-          @click="showDrawer = false"
+          @click="mobileOpen = false"
         ></div>
       </Transition>
 
-      <!-- Sidebar overlay -->
-      <Transition name="sidebar-slide">
-        <aside
-          v-show="showDrawer"
-          class="absolute inset-y-0 left-0 z-50 w-60 overflow-y-auto border-r border-base-300/60 bg-base-100 shadow-2xl shadow-black/50"
-        >
-          <SidebarMenu />
-        </aside>
-      </Transition>
+      <!-- Sidebar: mobile = fixed overlay (slides), desktop = static rail -->
+      <aside
+        ref="sidebarRef"
+        class="fixed inset-y-0 left-0 z-50 w-60 flex-shrink-0 overflow-x-hidden overflow-y-auto border-r border-base-300/60 bg-base-100 transition-all duration-300 md:static md:z-auto md:translate-x-0"
+        :class="[
+          mobileOpen ? 'translate-x-0 shadow-2xl shadow-black/50' : '-translate-x-full',
+          desktopCollapsed ? 'md:w-20' : 'md:w-60',
+        ]"
+      >
+        <SidebarMenu
+          :collapsed="isWide && desktopCollapsed"
+          @expand="desktopCollapsed = false"
+        />
+      </aside>
 
-      <main class="h-full overflow-y-auto p-5">
+      <main class="h-full flex-1 overflow-y-auto p-5 min-w-0">
         <RouterView />
       </main>
     </div>
@@ -96,15 +130,6 @@ const toastClass = computed(() => {
 </template>
 
 <style scoped>
-.sidebar-slide-enter-active,
-.sidebar-slide-leave-active {
-  transition: transform 0.25s ease;
-}
-.sidebar-slide-enter-from,
-.sidebar-slide-leave-to {
-  transform: translateX(-100%);
-}
-
 .fade-enter-active,
 .fade-leave-active {
   transition: opacity 0.2s ease;
