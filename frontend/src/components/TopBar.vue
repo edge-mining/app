@@ -42,7 +42,7 @@ const pageMeta = computed(() => PAGE_META[String(route.name)] ?? { section: "", 
   <div class="navbar h-12 min-h-0 gap-3 border-b border-base-300/50 bg-base-100 px-3">
     <div class="navbar-start gap-3">
       <button
-        class="rounded border border-base-300 text-base-content/60 size-6 flenter hover:text-base-content hover:border-base-content transition-colors"
+        class="edge-bevel border border-base-300 text-base-content/60 size-6 flenter hover:text-base-content hover:border-base-content transition-colors"
         aria-label="Toggle sidebar"
         @click="emit('toggleDrawer')"
       >
