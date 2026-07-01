@@ -174,21 +174,21 @@ function getFilterCount(filter: string): number {
       <div class="space-y-6">
         <!-- Stats Cards -->
         <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
-          <div class="stat-card bg-neutral-800/80 border border-base-300/40 rounded-xl p-3 sm:p-4 min-w-0">
+          <div class="stat-card bg-base-200 border border-base-300/40 rounded-xl p-3 sm:p-4 min-w-0">
             <div class="stat-value text-primary">{{ stats.totalUnits }}</div>
             <div class="stat-label">Total Units</div>
           </div>
-          <div class="stat-card bg-neutral-800/80 border border-base-300/40 rounded-xl p-3 sm:p-4 min-w-0">
+          <div class="stat-card bg-base-200 border border-base-300/40 rounded-xl p-3 sm:p-4 min-w-0">
             <div class="stat-value text-teal-400">
               {{ stats.enabledUnits }} / {{ stats.totalUnits }}
             </div>
             <div class="stat-label">Enabled</div>
           </div>
-          <div class="stat-card bg-neutral-800/80 border border-base-300/40 rounded-xl p-3 sm:p-4 min-w-0">
+          <div class="stat-card bg-base-200 border border-base-300/40 rounded-xl p-3 sm:p-4 min-w-0">
             <div class="stat-value text-info">{{ stats.withPolicy }}</div>
             <div class="stat-label">With Policy</div>
           </div>
-          <div class="stat-card bg-neutral-800/80 border border-base-300/40 rounded-xl p-3 sm:p-4 min-w-0">
+          <div class="stat-card bg-base-200 border border-base-300/40 rounded-xl p-3 sm:p-4 min-w-0">
             <div class="stat-value text-amber-400">{{ stats.totalMiners }}</div>
             <div class="stat-label">Assigned Miners</div>
           </div>

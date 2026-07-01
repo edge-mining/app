@@ -14,7 +14,7 @@ defineProps<{
 </script>
 
 <template>
-  <div class="kpi-card flex items-center gap-3 rounded-xl border border-base-300/20 bg-base-100/40 px-4 py-3 backdrop-blur-sm">
+  <div class="kpi-card flex items-center gap-3 rounded-box border border-base-300/50 bg-base-200 px-4 py-3">
     <!-- Icon -->
     <div
       class="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg"
@@ -54,8 +54,11 @@ defineProps<{
 <style scoped>
 .kpi-card {
   transition: border-color 0.2s ease;
+  box-shadow:
+    0 1px 2px oklch(0% 0 0 / 0.25),
+    0 4px 16px oklch(0% 0 0 / 0.18);
 }
 .kpi-card:hover {
-  border-color: oklch(50% 0 0 / 0.3);
+  border-color: color-mix(in oklch, var(--color-primary) 40%, transparent);
 }
 </style>

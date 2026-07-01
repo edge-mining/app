@@ -501,7 +501,7 @@ function formatPercent(val: number | null): string {
     <!-- Empty state -->
     <div
       v-if="!hasHomeLoadData"
-      class="rounded-xl border border-base-300/20 bg-base-100/30 backdrop-blur-sm p-8 text-center"
+      class="rounded-xl border border-base-300/50 bg-base-200 p-8 text-center"
     >
       <PhHouseLine :size="36" class="mx-auto text-base-content/15 mb-2" />
       <span class="block text-sm text-base-content/40">
@@ -544,7 +544,7 @@ function formatPercent(val: number | null): string {
         <!-- History table -->
         <div
           v-if="uh.homeLoad.total_history?.intervals?.length"
-          class="rounded-xl border border-base-300/20 bg-base-100/40 backdrop-blur-sm overflow-hidden"
+          class="rounded-xl border border-base-300/50 bg-base-200 overflow-hidden"
         >
           <div class="px-4 py-2 border-b border-base-300/20 flex items-center gap-2">
             <span class="w-2 h-2 rounded-full bg-blue-400"></span>
@@ -552,7 +552,7 @@ function formatPercent(val: number | null): string {
           </div>
           <div class="max-h-60 overflow-y-auto">
             <table class="table table-xs w-full">
-              <thead class="sticky top-0 bg-base-100/90 backdrop-blur-sm">
+              <thead class="sticky top-0 bg-base-200">
                 <tr class="text-xs text-base-content/40 uppercase">
                   <th>Interval</th>
                   <th>Avg Power</th>
@@ -589,7 +589,7 @@ function formatPercent(val: number | null): string {
         <!-- Forecast table -->
         <div
           v-if="uh.homeLoad.total_forecast?.intervals?.length"
-          class="rounded-xl border border-base-300/20 bg-base-100/40 backdrop-blur-sm overflow-hidden"
+          class="rounded-xl border border-base-300/50 bg-base-200 overflow-hidden"
         >
           <div class="px-4 py-2 border-b border-base-300/20 flex items-center gap-2">
             <span class="w-2 h-2 rounded-full bg-amber-400"></span>
@@ -597,7 +597,7 @@ function formatPercent(val: number | null): string {
           </div>
           <div class="max-h-60 overflow-y-auto">
             <table class="table table-xs w-full">
-              <thead class="sticky top-0 bg-base-100/90 backdrop-blur-sm">
+              <thead class="sticky top-0 bg-base-200">
                 <tr class="text-xs text-base-content/40 uppercase">
                   <th>Interval</th>
                   <th>Avg Power</th>
@@ -645,7 +645,7 @@ function formatPercent(val: number | null): string {
           <div
             v-for="dev in uh.homeLoad.per_device"
             :key="dev.device_id"
-            class="rounded-xl border border-base-300/20 bg-base-100/40 backdrop-blur-sm overflow-hidden"
+            class="rounded-xl border border-base-300/50 bg-base-200 overflow-hidden"
           >
             <!-- Device header (clickable) -->
             <button

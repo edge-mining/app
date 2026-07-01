@@ -206,18 +206,18 @@ function getFilterCount(adapterType: string): number {
       <div class="space-y-6">
         <!-- Stats Cards -->
         <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
-          <div class="stat-card bg-neutral-800/80 border border-base-300/40 rounded-xl p-3 sm:p-4 min-w-0">
+          <div class="stat-card bg-base-200 border border-base-300/40 rounded-xl p-3 sm:p-4 min-w-0">
             <div class="stat-value text-primary">{{ stats.totalServices }}</div>
             <div class="stat-label">Total Services</div>
           </div>
-          <div class="stat-card bg-neutral-800/80 border border-base-300/40 rounded-xl p-3 sm:p-4 min-w-0">
+          <div class="stat-card bg-base-200 border border-base-300/40 rounded-xl p-3 sm:p-4 min-w-0">
             <div class="stat-value text-emerald-400 flex items-center gap-2">
               {{ stats.connectedCount }}
               <PhCheckCircle :size="20" class="opacity-60" />
             </div>
             <div class="stat-label">Connected</div>
           </div>
-          <div class="stat-card bg-neutral-800/80 border border-base-300/40 rounded-xl p-3 sm:p-4 min-w-0">
+          <div class="stat-card bg-base-200 border border-base-300/40 rounded-xl p-3 sm:p-4 min-w-0">
             <div class="stat-value flex items-center gap-2">
               <span v-if="stats.disconnectedCount > 0" class="text-red-400">{{ stats.disconnectedCount }}</span>
               <span v-else class="text-base-content/30">0</span>
@@ -227,7 +227,7 @@ function getFilterCount(adapterType: string): number {
             </div>
             <div class="stat-label">Issues</div>
           </div>
-          <div class="stat-card bg-neutral-800/80 border border-base-300/40 rounded-xl p-3 sm:p-4 min-w-0 overflow-hidden">
+          <div class="stat-card bg-base-200 border border-base-300/40 rounded-xl p-3 sm:p-4 min-w-0 overflow-hidden">
             <div class="flex flex-wrap gap-2 sm:gap-3 items-center min-h-[2rem] sm:min-h-[2.25rem]">
               <div
                 v-for="(count, adapterType) in stats.adapterCounts"

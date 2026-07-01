@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Frontend visual redesign** — reworked the UI toward a denser, layered dark look while keeping the Edge brand palette (primary green `#beffa3`, secondary amber `#f4b860`, accent red `#fe5f55`), the Plus Jakarta Sans font and the Phosphor icon set:
+  - Layered dark surfaces via the `edge` theme in `frontend/src/style.css`: page background on `base-100` (near-black), cards/panels one step lighter on `base-200`, hairline `base-300` borders and soft elevation shadows (`--depth: 1`). Tighter corner radii and a denser base type scale (`14.4px`).
+  - Shared component styles refined (`.card`/`.modal-box`) and new reusable utilities added: `.panel`, `.status-badge` (+ `success`/`warning`/`error`/`info`/`neutral` variants), `.eyebrow`, `.section-title`.
+  - Shell: sidebar grouped into `Monitoring` / `Configuration` / `System` sections with the brand name and a softer glow; top bar now shows the current section/page title; bottom bar status pills use the unified `.status-badge`.
+  - Sidebar is now an **overlay drawer**: it slides over the content instead of shrinking the main container, is hidden by default on mobile (with a tap-to-close backdrop) and open by default on desktop. The active menu item uses a solid brand-green fill with **45° beveled corners echoing the Edge logo** instead of a left-border indicator.
+  - Dashboards and cards: KPI cards, chart panels, miner tiles and CRUD cards moved onto the layered `base-200` surfaces with consistent borders/shadows; ApexCharts kept transparent over the new surfaces.
+  - Normalized hardcoded surfaces (`bg-neutral-800`, translucent `bg-base-100/*` card roots, modal `bg-base-100`) onto theme tokens for a consistent look across all pages.
+
 ### Fixed
 
 - **Home load history timezone handling**: the optimization loop built its 24h look-back window with a naive `datetime.now()`, clashing with the timezone-aware (UTC) timestamps returned by Home Assistant and the persistence layer and raising "can't compare offset-naive and offset-aware datetimes". The look-back window, the merged-consumption timestamp and the history purge cut-off now use UTC-aware timestamps consistently (`optimization_service.py`, `home_load_history_service.py`).

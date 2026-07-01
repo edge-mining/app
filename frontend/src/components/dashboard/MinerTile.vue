@@ -25,11 +25,11 @@ const isTransitioning = computed(
 const statusConfig = computed(() => {
   const configs: Record<string, { color: string; bg: string; border: string; label: string; icon: typeof PhPower }> = {
     on: { color: "text-emerald-400", bg: "bg-emerald-500/10", border: "border-emerald-500/30", label: "Running", icon: PhPower },
-    off: { color: "text-base-content/40", bg: "bg-base-100/30", border: "border-base-300/20", label: "Off", icon: PhPower },
+    off: { color: "text-base-content/40", bg: "bg-base-200", border: "border-base-300/50", label: "Off", icon: PhPower },
     starting: { color: "text-amber-400", bg: "bg-amber-500/10", border: "border-amber-500/30", label: "Starting", icon: PhCircleNotch },
     stopping: { color: "text-orange-400", bg: "bg-orange-500/10", border: "border-orange-500/30", label: "Stopping", icon: PhCircleNotch },
     error: { color: "text-red-400", bg: "bg-red-500/10", border: "border-red-500/30", label: "Error", icon: PhWarningCircle },
-    unknown: { color: "text-base-content/30", bg: "bg-base-100/20", border: "border-base-300/20", label: "Unknown", icon: PhQuestion },
+    unknown: { color: "text-base-content/30", bg: "bg-base-200", border: "border-base-300/50", label: "Unknown", icon: PhQuestion },
   };
   return configs[currentStatus.value] || configs.unknown;
 });
@@ -52,7 +52,7 @@ const powerPct = computed(() => {
 
 <template>
   <div
-    class="miner-tile relative rounded-xl border p-3 transition-all duration-300"
+    class="miner-tile relative rounded-box border p-3 transition-all duration-300"
     :class="[
       statusConfig.bg,
       statusConfig.border,
@@ -129,6 +129,8 @@ const powerPct = computed(() => {
 
 <style scoped>
 .miner-tile {
-  backdrop-filter: blur(8px);
+  box-shadow:
+    0 1px 2px oklch(0% 0 0 / 0.2),
+    0 4px 12px oklch(0% 0 0 / 0.15);
 }
 </style>

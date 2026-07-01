@@ -127,6 +127,9 @@ import { computed } from "vue";
 
 <style scoped>
 .edge-mining-card {
-  background-color: oklch(28% 0 0 / 0.8);
+  background-color: var(--color-base-200);
+  box-shadow:
+    0 1px 2px oklch(0% 0 0 / 0.28),
+    0 4px 16px oklch(0% 0 0 / 0.22);
 }
 </style>

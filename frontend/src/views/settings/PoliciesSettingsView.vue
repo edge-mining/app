@@ -540,21 +540,21 @@ const filteredAvailableRules = computed(() => {
       <div class="space-y-6">
         <!-- Stats Cards -->
         <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
-          <div class="stat-card bg-neutral-800/80 border border-base-300/40 rounded-xl p-3 sm:p-4 min-w-0">
+          <div class="stat-card bg-base-200 border border-base-300/40 rounded-xl p-3 sm:p-4 min-w-0">
             <div class="stat-value text-primary flex items-center gap-2">
               {{ stats.totalPolicies }}
               <PhGitBranch :size="20" class="opacity-60" />
             </div>
             <div class="stat-label">Policies</div>
           </div>
-          <div class="stat-card bg-neutral-800/80 border border-base-300/40 rounded-xl p-3 sm:p-4 min-w-0">
+          <div class="stat-card bg-base-200 border border-base-300/40 rounded-xl p-3 sm:p-4 min-w-0">
             <div class="stat-value text-base-content flex items-center gap-2">
               {{ stats.totalRules }}
               <PhListChecks :size="20" class="opacity-40" />
             </div>
             <div class="stat-label">Total Rules</div>
           </div>
-          <div class="stat-card bg-neutral-800/80 border border-base-300/40 rounded-xl p-3 sm:p-4 min-w-0">
+          <div class="stat-card bg-base-200 border border-base-300/40 rounded-xl p-3 sm:p-4 min-w-0">
             <div class="flex gap-4 items-center min-h-[2rem] sm:min-h-[2.25rem]">
               <div class="flex items-center gap-1.5">
                 <PhPlay :size="16" class="text-primary" weight="fill" />
@@ -567,7 +567,7 @@ const filteredAvailableRules = computed(() => {
             </div>
             <div class="stat-label">Start / Stop</div>
           </div>
-          <div class="stat-card bg-neutral-800/80 border border-base-300/40 rounded-xl p-3 sm:p-4 min-w-0">
+          <div class="stat-card bg-base-200 border border-base-300/40 rounded-xl p-3 sm:p-4 min-w-0">
             <div class="stat-value text-primary flex items-center gap-2">
               {{ stats.enabledRules }}
               <PhCheckCircle :size="20" class="opacity-60" />
@@ -628,7 +628,7 @@ const filteredAvailableRules = computed(() => {
 
   <!-- Rules Management Modal -->
   <dialog :class="['modal', { 'modal-open': showRulesModal }]">
-    <div v-if="selectedPolicy" class="modal-box max-w-4xl bg-base-100 border border-base-300/60 p-0 overflow-hidden">
+    <div v-if="selectedPolicy" class="modal-box max-w-4xl bg-base-200 border border-base-300/70 p-0 overflow-hidden">
       <!-- Modal Header -->
       <div class="px-6 pt-6 pb-4 border-b border-base-300/40">
         <div class="flex items-start justify-between gap-4">
@@ -959,7 +959,7 @@ const filteredAvailableRules = computed(() => {
 
   <!-- Rule Add/Edit Modal -->
   <dialog :class="['modal', { 'modal-open': showRuleEditModal }]">
-    <div v-if="activeRule" class="modal-box max-w-6xl bg-base-100 border border-base-300/60 p-0 overflow-hidden flex flex-col max-h-[85vh]">
+    <div v-if="activeRule" class="modal-box max-w-6xl bg-base-200 border border-base-300/70 p-0 overflow-hidden flex flex-col max-h-[85vh]">
       <!-- Header -->
       <div class="px-6 pt-6 pb-4 border-b border-base-300/40 flex-shrink-0">
         <div class="flex items-center justify-between">
@@ -1159,7 +1159,7 @@ const filteredAvailableRules = computed(() => {
 
   <!-- Copy From Rule Modal -->
   <dialog :class="['modal', { 'modal-open': showCopyFromModal }]">
-    <div class="modal-box max-w-4xl bg-base-100 border border-base-300/60 p-0 overflow-hidden flex flex-col max-h-[80vh]">
+    <div class="modal-box max-w-4xl bg-base-200 border border-base-300/70 p-0 overflow-hidden flex flex-col max-h-[80vh]">
       <!-- Header -->
       <div class="px-6 pt-6 pb-4 border-b border-base-300/40 flex-shrink-0">
         <div class="flex items-center justify-between">
@@ -1322,7 +1322,7 @@ const filteredAvailableRules = computed(() => {
 
   <!-- Policy Check Result Modal -->
   <dialog class="modal" :class="{ 'modal-open': showCheckModal }">
-    <div v-if="checkResult" class="modal-box max-w-2xl bg-base-100 border border-base-300/60">
+    <div v-if="checkResult" class="modal-box max-w-2xl bg-base-200 border border-base-300/70">
       <!-- Header -->
       <div class="flex items-center justify-between mb-6">
         <div class="flex items-center gap-3">
