@@ -385,15 +385,24 @@ const isClimateActive = computed(() =>
   z-index: 0;
 }
 
-/* Menu items: bambuddy-like density with smooth state transitions */
+/* Menu items carry the Edge chamfer so BOTH the hover highlight and the active
+   state share the same beveled shape (no rounded hover background). */
 .menu li > a,
 .menu li > summary {
-  border-radius: var(--radius-field);
-  transition: background-color 0.15s ease, color 0.15s ease, clip-path 0s;
+  --edge-bevel: 0.5rem;
+  border-radius: 0;
+  clip-path: polygon(
+    var(--edge-bevel) 0,
+    100% 0,
+    100% calc(100% - var(--edge-bevel)),
+    calc(100% - var(--edge-bevel)) 100%,
+    0 100%,
+    0 var(--edge-bevel)
+  );
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-/* Active navigation item: solid brand fill with logo-style beveled corners.
-   The 45° chamfered corners echo the Edge Mining logo — used instead of a
+/* Active navigation item: solid brand fill echoing the logo, used instead of a
    left-border indicator. Selector is scoped tightly to beat DaisyUI's menu
    active styling. */
 .sidebar-container .menu li > a.active,
@@ -401,14 +410,5 @@ const isClimateActive = computed(() =>
 .sidebar-container .menu li > a.active:focus {
   background-color: var(--color-primary);
   color: var(--color-primary-content);
-  border-radius: 0;
-  clip-path: polygon(
-    0.5rem 0,
-    100% 0,
-    100% calc(100% - 0.5rem),
-    calc(100% - 0.5rem) 100%,
-    0 100%,
-    0 0.5rem
-  );
 }
 </style>
