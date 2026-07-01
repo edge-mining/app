@@ -71,10 +71,7 @@ html {
 --------------------------------------------------------------------------- */
 .card,
 .panel {
-  @apply bg-base-200 border border-base-300/60 rounded-box;
-  box-shadow:
-    0 1px 2px oklch(0% 0 0 / 0.28),
-    0 4px 16px oklch(0% 0 0 / 0.22);
+  @apply bg-base-200 border border-base-300/60;
 }
 
 .card-header,
@@ -126,20 +123,38 @@ html {
 }
 
 /* ---------------------------------------------------------------------------
-   Edge brand motif — 45° corner treatments echoing the logo (chamfered edges).
-   Two reusable primitives create a recognizable brand fingerprint:
-   - .edge-bevel : cuts the top-left + bottom-right corners (for solid, shadow-
-     less elements: buttons, badges, icon chips, active nav). Border/shadow are
-     not needed on these, so clipping them is fine.
-   - .edge-corner : paints a small primary wedge in the top-right corner as a
-     background layer, so bordered/elevated surfaces (cards, modals, KPI) keep
-     their border and drop shadow while still carrying the motif.
+   Edge brand motif — 45° chamfered corners echoing the logo.
+   Applied via clip-path (works across browsers) to every graphic element:
+   surfaces (cards, panels, modals, KPI, tiles), controls (buttons, inputs,
+   selects, textareas), badges and icon chips. Elevated surfaces use
+   filter: drop-shadow so the shadow follows the chamfer instead of being
+   clipped away. The two cut corners (top-left + bottom-right) leave their
+   diagonal open, echoing the logo's disconnected strokes.
 --------------------------------------------------------------------------- */
 :root {
   --edge-bevel: 0.5rem;
 }
 
-.edge-bevel {
+.edge-bevel,
+.edge-surface,
+.card,
+.panel,
+.edge-mining-card,
+.policy-card,
+.modal-box,
+.kpi-card,
+.chart-panel,
+.miner-tile,
+.stat-card,
+.btn-primary:not(.btn-circle):not(.btn-square):not(.btn-outline):not(.join-item),
+.btn-secondary:not(.btn-circle):not(.btn-square):not(.btn-outline):not(.join-item),
+.btn-accent:not(.btn-circle):not(.btn-square):not(.btn-outline):not(.join-item),
+.btn-neutral:not(.btn-circle):not(.btn-square):not(.btn-outline):not(.join-item),
+.input:not(.join-item),
+.select:not(.join-item),
+.textarea:not(.join-item),
+.file-input:not(.join-item),
+.status-badge {
   border-radius: 0 !important;
   clip-path: polygon(
     var(--edge-bevel) 0,
@@ -151,53 +166,51 @@ html {
   );
 }
 
-.edge-corner,
+/* Elevated surfaces: shadow follows the chamfer (box-shadow would be clipped) */
+.edge-surface,
 .card,
 .panel,
+.edge-mining-card,
+.policy-card,
 .modal-box,
 .kpi-card,
-.chart-panel {
-  background-image: linear-gradient(
-    225deg,
-    var(--color-primary) 0,
-    var(--color-primary) 0.62rem,
-    transparent 0.62rem
-  );
-  background-repeat: no-repeat;
-  background-position: top right;
-  background-size: 1.2rem 1.2rem;
+.chart-panel,
+.miner-tile,
+.stat-card {
+  --edge-bevel: 0.6rem;
+  filter:
+    drop-shadow(0 1px 2px oklch(0% 0 0 / 0.3))
+    drop-shadow(0 6px 14px oklch(0% 0 0 / 0.25));
 }
 
-/* Solid brand buttons carry the chamfer as their actual shape.
-   Excludes icon (circle/square), outline and joined buttons where clipping the
-   corners would break the border or the join seam. */
+/* Compact controls use a smaller chamfer */
+.input:not(.join-item),
+.select:not(.join-item),
+.textarea:not(.join-item),
+.file-input:not(.join-item),
+.status-badge {
+  --edge-bevel: 0.38rem;
+}
+
 .btn-primary:not(.btn-circle):not(.btn-square):not(.btn-outline):not(.join-item),
 .btn-secondary:not(.btn-circle):not(.btn-square):not(.btn-outline):not(.join-item),
-.btn-accent:not(.btn-circle):not(.btn-square):not(.btn-outline):not(.join-item) {
+.btn-accent:not(.btn-circle):not(.btn-square):not(.btn-outline):not(.join-item),
+.btn-neutral:not(.btn-circle):not(.btn-square):not(.btn-outline):not(.join-item) {
   --edge-bevel: 0.45rem;
-  border-radius: 0;
-  clip-path: polygon(
-    var(--edge-bevel) 0,
-    100% 0,
-    100% calc(100% - var(--edge-bevel)),
-    calc(100% - var(--edge-bevel)) 100%,
-    0 100%,
-    0 var(--edge-bevel)
-  );
 }
 
-/* Status pills echo the motif at a smaller scale */
-.status-badge {
-  --edge-bevel: 0.35rem;
-  border-radius: 0;
-  clip-path: polygon(
-    var(--edge-bevel) 0,
-    100% 0,
-    100% calc(100% - var(--edge-bevel)),
-    calc(100% - var(--edge-bevel)) 100%,
-    0 100%,
-    0 var(--edge-bevel)
-  );
+/* Progressive enhancement: bevel every other boxy rounded element via
+   corner-shape (keeps borders, shadows and overflowing children intact, so
+   tooltips/dropdowns/corner dots are not clipped). Falls back to rounded on
+   browsers without corner-shape support. Circular elements are excluded. */
+:where(
+  .rounded-lg,
+  .rounded-xl,
+  .rounded-2xl,
+  .rounded-3xl,
+  .rounded-box
+):not(.rounded-full) {
+  corner-shape: bevel;
 }
 
 /* Modal styling - layered surface with pronounced elevation */
@@ -208,11 +221,6 @@ html {
 
 .modal-box {
   @apply bg-base-200 border border-base-300/70;
-  box-shadow:
-    0 0 0 1px oklch(100% 0 0 / 0.04),
-    0 4px 6px -1px oklch(0% 0 0 / 0.3),
-    0 10px 15px -3px oklch(0% 0 0 / 0.4),
-    0 20px 25px -5px oklch(0% 0 0 / 0.35);
 }
 
 .marquee-on-overflow {
