@@ -638,7 +638,7 @@ function handleSave() {
             <div
               v-for="[featureType, features] in featuresByType"
               :key="featureType"
-              class="bg-base-200/30 rounded-lg px-3 py-2.5"
+              class="bg-base-100 border border-base-300/50 rounded-lg px-3 py-2.5 transition-all duration-200 hover:border-primary/40 hover:bg-primary/5"
             >
               <!-- Feature Type Header -->
               <div class="flex items-center gap-2 mb-1.5">
