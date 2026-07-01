@@ -324,7 +324,7 @@ function getFilterCount(adapterType: string): number {
         />
 
         <!-- Test Result Modal -->
-        <dialog class="modal" :class="{ 'modal-open': showTestModal }">
+        <Teleport to="body"><dialog class="modal" :class="{ 'modal-open': showTestModal }">
           <div class="modal-box bg-base-200 border border-base-300/70">
             <!-- Header -->
             <div class="flex items-center justify-between mb-6">
@@ -384,7 +384,7 @@ function getFilterCount(adapterType: string): number {
           <form method="dialog" class="modal-backdrop bg-black/50">
             <button @click="closeTestModal">close</button>
           </form>
-        </dialog>
+        </dialog></Teleport>
       </div>
     </div>
   </div>

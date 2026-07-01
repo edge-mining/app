@@ -628,7 +628,7 @@ const filteredAvailableRules = computed(() => {
   </div>
 
   <!-- Rules Management Modal -->
-  <dialog :class="['modal', { 'modal-open': showRulesModal }]">
+  <Teleport to="body"><dialog :class="['modal', { 'modal-open': showRulesModal }]">
     <div v-if="selectedPolicy" class="modal-box max-w-4xl bg-base-200 border border-base-300/70 p-0 overflow-hidden">
       <!-- Modal Header -->
       <div class="px-6 pt-6 pb-4 border-b border-base-300/40">
@@ -945,7 +945,7 @@ const filteredAvailableRules = computed(() => {
     <form method="dialog" class="modal-backdrop bg-black/50">
       <button @click="closeRulesModal">close</button>
     </form>
-  </dialog>
+  </dialog></Teleport>
 
   <!-- Rule Delete Confirmation -->
   <ConfirmDialog
@@ -959,7 +959,7 @@ const filteredAvailableRules = computed(() => {
   />
 
   <!-- Rule Add/Edit Modal -->
-  <dialog :class="['modal', { 'modal-open': showRuleEditModal }]">
+  <Teleport to="body"><dialog :class="['modal', { 'modal-open': showRuleEditModal }]">
     <div v-if="activeRule" class="modal-box max-w-6xl bg-base-200 border border-base-300/70 p-0 overflow-hidden flex flex-col max-h-[85vh]">
       <!-- Header -->
       <div class="px-6 pt-6 pb-4 border-b border-base-300/40 flex-shrink-0">
@@ -1153,10 +1153,10 @@ const filteredAvailableRules = computed(() => {
     <form method="dialog" class="modal-backdrop bg-black/50">
       <button @click="cancelRuleModal">close</button>
     </form>
-  </dialog>
+  </dialog></Teleport>
 
   <!-- Copy From Rule Modal -->
-  <dialog :class="['modal', { 'modal-open': showCopyFromModal }]">
+  <Teleport to="body"><dialog :class="['modal', { 'modal-open': showCopyFromModal }]">
     <div class="modal-box max-w-4xl bg-base-200 border border-base-300/70 p-0 overflow-hidden flex flex-col max-h-[80vh]">
       <!-- Header -->
       <div class="px-6 pt-6 pb-4 border-b border-base-300/40 flex-shrink-0">
@@ -1316,10 +1316,10 @@ const filteredAvailableRules = computed(() => {
     <form method="dialog" class="modal-backdrop bg-black/50">
       <button @click="closeCopyFromModal">close</button>
     </form>
-  </dialog>
+  </dialog></Teleport>
 
   <!-- Policy Check Result Modal -->
-  <dialog class="modal" :class="{ 'modal-open': showCheckModal }">
+  <Teleport to="body"><dialog class="modal" :class="{ 'modal-open': showCheckModal }">
     <div v-if="checkResult" class="modal-box max-w-2xl bg-base-200 border border-base-300/70">
       <!-- Header -->
       <div class="flex items-center justify-between mb-6">
@@ -1415,7 +1415,7 @@ const filteredAvailableRules = computed(() => {
     <form method="dialog" class="modal-backdrop bg-black/50">
       <button @click="closeCheckModal">close</button>
     </form>
-  </dialog>
+  </dialog></Teleport>
 </template>
 
 <style scoped>

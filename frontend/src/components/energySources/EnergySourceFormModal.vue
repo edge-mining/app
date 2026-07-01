@@ -155,7 +155,7 @@ function handleGridPowerInput(e: Event) {
 </script>
 
 <template>
-  <dialog class="modal" :class="{ 'modal-open': open }">
+  <Teleport to="body"><dialog class="modal" :class="{ 'modal-open': open }">
     <div class="modal-box max-w-2xl bg-base-200 border border-base-300/70">
       <!-- Header -->
       <div class="flex items-center justify-between mb-6">
@@ -387,7 +387,7 @@ function handleGridPowerInput(e: Event) {
     <form method="dialog" class="modal-backdrop bg-black/60" @click="handleClose">
       <button>close</button>
     </form>
-  </dialog>
+  </dialog></Teleport>
 </template>
 
 <style scoped>

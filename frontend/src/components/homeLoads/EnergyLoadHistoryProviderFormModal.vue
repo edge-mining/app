@@ -135,7 +135,7 @@ function handleSave() {
 </script>
 
 <template>
-  <dialog class="modal" :class="{ 'modal-open': open }">
+  <Teleport to="body"><dialog class="modal" :class="{ 'modal-open': open }">
     <div class="modal-box max-w-3xl bg-base-200 border border-base-300/70">
       <div class="flex items-center justify-between mb-6">
         <div class="flex items-center gap-3">
@@ -261,5 +261,5 @@ function handleSave() {
     <form method="dialog" class="modal-backdrop bg-black/50">
       <button @click="handleClose">close</button>
     </form>
-  </dialog>
+  </dialog></Teleport>
 </template>

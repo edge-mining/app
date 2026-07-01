@@ -415,7 +415,7 @@ function formatWh(v: number): string {
 </script>
 
 <template>
-  <dialog class="modal" :class="{ 'modal-open': open }">
+  <Teleport to="body"><dialog class="modal" :class="{ 'modal-open': open }">
     <div class="modal-box max-w-4xl bg-base-200 border border-base-300/70">
       <!-- Header -->
       <div class="flex items-center justify-between mb-6">
@@ -560,7 +560,7 @@ function formatWh(v: number): string {
     <form method="dialog" class="modal-backdrop bg-black/50">
       <button @click="handleClose">close</button>
     </form>
-  </dialog>
+  </dialog></Teleport>
 
   <ConfirmDialog
     :open="showClearConfirm"
@@ -605,7 +605,7 @@ function formatWh(v: number): string {
   </Teleport>
 
   <!-- Collect Dialog -->
-  <dialog class="modal" :class="{ 'modal-open': showCollectDialog }">
+  <Teleport to="body"><dialog class="modal" :class="{ 'modal-open': showCollectDialog }">
     <div class="modal-box max-w-md bg-base-200 border border-base-300/70">
       <!-- Header -->
       <div class="flex items-center gap-3 mb-5">
@@ -659,5 +659,5 @@ function formatWh(v: number): string {
     <form method="dialog" class="modal-backdrop bg-black/50">
       <button @click="showCollectDialog = false">close</button>
     </form>
-  </dialog>
+  </dialog></Teleport>
 </template>
