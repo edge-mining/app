@@ -75,7 +75,7 @@ const toastClass = computed(() => {
 </script>
 
 <template>
-  <div class="flex h-screen flex-col overflow-hidden bg-base-100">
+  <div class="flex h-dvh flex-col overflow-hidden bg-base-100">
     <TopBar
       class="relative z-40 flex-shrink-0"
       :show-drawer="sidebarExpanded"
@@ -95,10 +95,11 @@ const toastClass = computed(() => {
         ></div>
       </Transition>
 
-      <!-- Sidebar: mobile = fixed overlay (slides), desktop = static rail -->
+      <!-- Sidebar: mobile = overlay drawer within the content area (keeps the top
+           bar visible and scrolls internally when tall); desktop = static rail -->
       <aside
         ref="sidebarRef"
-        class="fixed inset-y-0 left-0 z-50 w-60 flex-shrink-0 overflow-x-hidden overflow-y-auto border-r border-base-300/60 bg-base-100 transition-all duration-300 md:static md:z-auto md:translate-x-0"
+        class="absolute inset-y-0 left-0 z-50 w-60 flex-shrink-0 overflow-x-hidden overflow-y-auto border-r border-base-300/60 bg-base-100 transition-all duration-300 md:static md:z-auto md:translate-x-0"
         :class="[
           mobileOpen ? 'translate-x-0 shadow-2xl shadow-black/50' : '-translate-x-full',
           desktopCollapsed ? 'md:w-20' : 'md:w-60',

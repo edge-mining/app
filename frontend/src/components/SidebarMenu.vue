@@ -82,12 +82,12 @@ const isClimateActive = computed(() =>
 );
 </script>
 <template>
-  <div class="sidebar-container relative h-full" :class="{ 'is-collapsed': collapsed }">
+  <div class="sidebar-container relative min-h-full" :class="{ 'is-collapsed': collapsed }">
     <!-- Subtle brand glow -->
     <div class="sidebar-glow"></div>
 
-    <div class="navbar p-3 h-full relative z-10 items-start">
-      <div class="flex-none h-full w-full">
+    <div class="navbar p-3 relative z-10 items-start">
+      <div class="flex-none w-full">
         <!-- Brand -->
         <div class="brand flex items-center gap-2.5 py-3 mb-3 pl-2">
           <VectorIcon name="logo" class="size-8 shrink-0" />
@@ -331,10 +331,6 @@ const isClimateActive = computed(() =>
 </template>
 
 <style scoped>
-.sidebar-container {
-  overflow: hidden;
-}
-
 .sidebar-glow {
   position: absolute;
   top: 0;
