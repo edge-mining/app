@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from "vue";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import {
   PhPulse,
   PhLightning,
@@ -22,22 +22,29 @@ const props = defineProps<{
 const emit = defineEmits<{ expand: [] }>();
 
 const route = useRoute();
+const router = useRouter();
 
-const isDashboardOpen = ref(true);
-const isEnergyOpen = ref(true);
-const isMiningOpen = ref(true);
-const isAutomationOpen = ref(true);
-const isHomeLoadsOpen = ref(true);
-const isClimateOpen = ref(true);
+const openGroups = ref({
+  dashboard: true,
+  optimization: true,
+  energy: true,
+  homeLoads: true,
+  climate: true,
+  mining: true,
+});
+type GroupKey = keyof typeof openGroups.value;
 
 // In the collapsed rail the submenus are hidden, so clicking a group icon
-// expands the sidebar instead of toggling an (invisible) submenu.
-function onSummaryClick(toggle: () => void) {
+// expands the sidebar, opens that group and navigates to its first item.
+// When expanded it simply toggles the group open/closed.
+function onSummaryClick(key: GroupKey, firstPath: string) {
   if (props.collapsed) {
     emit("expand");
+    openGroups.value[key] = true;
+    router.push(firstPath);
     return;
   }
-  toggle();
+  openGroups.value[key] = !openGroups.value[key];
 }
 
 const isDashboardActive = computed(() =>
@@ -92,12 +99,12 @@ const isClimateActive = computed(() =>
         <ul class="menu px-2 w-full gap-0.5">
           <!-- Dashboard -->
           <li class="w-full">
-            <details :open="isDashboardOpen">
+            <details :open="openGroups.dashboard">
               <summary
                 class="text-sm font-medium"
                 :class="{ 'text-primary': isDashboardActive }"
                 :title="collapsed ? 'Dashboard' : undefined"
-                @click.prevent="onSummaryClick(() => (isDashboardOpen = !isDashboardOpen))"
+                @click.prevent="onSummaryClick('dashboard', '/')"
               >
                 <PhPulse :size="18" />
                 <span class="nav-label">Dashboard</span>
@@ -133,12 +140,12 @@ const isClimateActive = computed(() =>
         <ul class="menu px-2 w-full gap-0.5">
           <!-- Optimization -->
           <li class="w-full">
-            <details :open="isAutomationOpen">
+            <details :open="openGroups.optimization">
               <summary
                 class="text-sm font-medium"
                 :class="{ 'text-primary': isAutomationActive }"
                 :title="collapsed ? 'Optimization' : undefined"
-                @click.prevent="onSummaryClick(() => (isAutomationOpen = !isAutomationOpen))"
+                @click.prevent="onSummaryClick('optimization', '/settings/optimization-units')"
               >
                 <PhGraph :size="18" />
                 <span class="nav-label">Optimization</span>
@@ -160,12 +167,12 @@ const isClimateActive = computed(() =>
 
           <!-- Energy -->
           <li class="w-full">
-            <details :open="isEnergyOpen">
+            <details :open="openGroups.energy">
               <summary
                 class="text-sm font-medium"
                 :class="{ 'text-primary': isEnergyActive }"
                 :title="collapsed ? 'Energy' : undefined"
-                @click.prevent="onSummaryClick(() => (isEnergyOpen = !isEnergyOpen))"
+                @click.prevent="onSummaryClick('energy', '/settings/energy-sources')"
               >
                 <PhLightning :size="18" />
                 <span class="nav-label">Energy</span>
@@ -192,12 +199,12 @@ const isClimateActive = computed(() =>
 
           <!-- Home Loads -->
           <li class="w-full">
-            <details :open="isHomeLoadsOpen">
+            <details :open="openGroups.homeLoads">
               <summary
                 class="text-sm font-medium"
                 :class="{ 'text-primary': isHomeLoadsActive }"
                 :title="collapsed ? 'Home Loads' : undefined"
-                @click.prevent="onSummaryClick(() => (isHomeLoadsOpen = !isHomeLoadsOpen))"
+                @click.prevent="onSummaryClick('homeLoads', '/settings/home-loads')"
               >
                 <PhHouse :size="18" />
                 <span class="nav-label">Home Loads</span>
@@ -219,12 +226,12 @@ const isClimateActive = computed(() =>
 
           <!-- Climate -->
           <li class="w-full">
-            <details :open="isClimateOpen">
+            <details :open="openGroups.climate">
               <summary
                 class="text-sm font-medium"
                 :class="{ 'text-primary': isClimateActive }"
                 :title="collapsed ? 'Climate' : undefined"
-                @click.prevent="onSummaryClick(() => (isClimateOpen = !isClimateOpen))"
+                @click.prevent="onSummaryClick('climate', '/settings/climate-zones')"
               >
                 <PhThermometerSimple :size="18" />
                 <span class="nav-label">Climate</span>
@@ -246,12 +253,12 @@ const isClimateActive = computed(() =>
 
           <!-- Mining -->
           <li class="w-full">
-            <details :open="isMiningOpen">
+            <details :open="openGroups.mining">
               <summary
                 class="text-sm font-medium"
                 :class="{ 'text-primary': isMiningActive }"
                 :title="collapsed ? 'Mining' : undefined"
-                @click.prevent="onSummaryClick(() => (isMiningOpen = !isMiningOpen))"
+                @click.prevent="onSummaryClick('mining', '/settings/miners')"
               >
                 <PhCpu :size="18" />
                 <span class="nav-label">Mining</span>
