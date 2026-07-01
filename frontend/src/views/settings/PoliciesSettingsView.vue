@@ -729,7 +729,7 @@ const filteredAvailableRules = computed(() => {
                   />
                 </div>
                 <div class="min-w-0 flex-1">
-                  <div class="flex items-center gap-2 flex-wrap">
+                  <div class="flex flex-col items-start gap-0.5 sm:flex-row sm:items-center sm:gap-2">
                     <span class="font-semibold text-sm text-base-content break-words sm:truncate">{{ rule.name }}</span>
                     <ResourceId v-if="rule.id" :id="rule.id" />
                   </div>
@@ -834,7 +834,7 @@ const filteredAvailableRules = computed(() => {
                   />
                 </div>
                 <div class="min-w-0 flex-1">
-                  <div class="flex items-center gap-2 flex-wrap">
+                  <div class="flex flex-col items-start gap-0.5 sm:flex-row sm:items-center sm:gap-2">
                     <span class="font-semibold text-sm text-base-content break-words sm:truncate">{{ rule.name }}</span>
                     <ResourceId v-if="rule.id" :id="rule.id" />
                   </div>
