@@ -540,7 +540,7 @@ const filteredAvailableRules = computed(() => {
     <div class="card-body">
       <div class="space-y-6">
         <!-- Stats Cards -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
           <div class="stat-card bg-base-200 border border-base-300/40 rounded-xl p-3 sm:p-4 min-w-0">
             <div class="stat-value text-primary flex items-center gap-2">
               {{ stats.totalPolicies }}

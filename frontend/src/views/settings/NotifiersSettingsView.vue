@@ -217,7 +217,7 @@ function getFilterCount(adapterType: string): number {
     <div class="card-body">
       <div class="space-y-6">
         <!-- Stats Cards -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
           <div class="stat-card bg-base-200 border border-base-300/40 rounded-xl p-3 sm:p-4 min-w-0">
             <div class="stat-value text-primary">{{ stats.totalNotifiers }}</div>
             <div class="stat-label">Total Notifiers</div>
