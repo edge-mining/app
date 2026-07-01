@@ -287,7 +287,7 @@ function handleSave() {
         </div>
 
         <!-- Actions -->
-        <div class="flex justify-end gap-3 pt-4 border-t border-base-300/40">
+        <div class="modal-footer flex flex-col sm:flex-row sm:justify-end gap-3 pt-4 border-t border-base-300/40">
           <button type="button" class="btn btn-ghost" @click="handleClose">
             Cancel
           </button>

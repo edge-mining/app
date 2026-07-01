@@ -222,6 +222,21 @@ html {
 
 .modal-box {
   @apply bg-base-200 border border-base-300/70;
+  /* Fit the visible viewport on mobile (dvh excludes the browser chrome) so the
+     header/close button and the footer actions stay reachable while the body
+     scrolls. */
+  max-height: calc(100dvh - 2rem);
+}
+
+/* Modal footer action buttons: full width and stacked on mobile so nothing is
+   cut off; inline and auto-width from the sm breakpoint up. */
+.modal-footer > .btn {
+  width: 100%;
+}
+@media (min-width: 640px) {
+  .modal-footer > .btn {
+    width: auto;
+  }
 }
 
 .marquee-on-overflow {

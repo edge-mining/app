@@ -327,12 +327,12 @@ function handleSave() {
         </div>
 
         <!-- Actions -->
-        <div class="flex justify-between items-center gap-3 pt-4 border-t border-base-300/40">
+        <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 pt-4 border-t border-base-300/40">
           <!-- Test connection (PyASIC only) -->
           <button
             v-if="canTestConnection"
             type="button"
-            class="btn btn-outline gap-2"
+            class="btn btn-outline gap-2 w-full sm:w-auto"
             :disabled="!isFormValid || isTestingConnection"
             @click="handleTestConnection"
           >
@@ -340,15 +340,15 @@ function handleSave() {
             <PhPlugsConnected v-else :size="18" />
             {{ isTestingConnection ? "Testing..." : "Test Connection" }}
           </button>
-          <div v-else></div>
+          <div v-else class="hidden sm:block"></div>
 
-          <div class="flex gap-3">
-            <button type="button" class="btn btn-ghost" @click="handleClose">
+          <div class="flex flex-col sm:flex-row gap-3 sm:w-auto">
+            <button type="button" class="btn btn-ghost w-full sm:w-auto" @click="handleClose">
               Cancel
             </button>
             <button
               type="submit"
-              class="btn btn-primary gap-2"
+              class="btn btn-primary gap-2 w-full sm:w-auto"
               :disabled="!isFormValid"
             >
               <PhFloppyDisk :size="18" />
