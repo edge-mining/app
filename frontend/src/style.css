@@ -15,10 +15,13 @@ html {
   default: true;
   prefersdark: true;
   color-scheme: "dark";
-  /* Layered dark surfaces: page (base-100) < surfaces/cards (base-200) < borders (base-300) */
-  --color-base-100: oklch(21% 0 0);
+  /* Flat, unified surfaces (issue #32, matching the reference screenshot):
+     page/sidebar ~#212121, cards ~#282828, subtle borders. base-200 (cards)
+     sits only a hair above base-100 (page) so cards read as delineated by
+     their border/chamfer, not by layering. base-300 = borders/dividers. */
+  --color-base-100: oklch(25% 0 0);
   --color-base-200: oklch(28% 0 0);
-  --color-base-300: oklch(36% 0 0);
+  --color-base-300: oklch(34% 0 0);
   --color-base-content: #e8e8e8;
   /* Brand palette (unchanged) */
   --color-primary: #beffa3;
@@ -66,10 +69,14 @@ html {
 
 /* ---------------------------------------------------------------------------
    Surfaces — layered dark theme.
-   Page background = base-100. Cards/panels sit one step lighter on base-200
-   with a hairline border and a soft shadow for subtle elevation.
+   Flat look: the outer content container (.card, used to wrap each view) shares
+   the page background (base-100) and is delineated only by its hairline border +
+   chamfer — no jump from the page. Inner surfaces (.panel) and the small cards
+   (KPI/CRUD) sit a hair lighter on base-200.
 --------------------------------------------------------------------------- */
-.card,
+.card {
+  @apply bg-base-100 border border-base-300/60;
+}
 .panel {
   @apply bg-base-200 border border-base-300/60;
 }
