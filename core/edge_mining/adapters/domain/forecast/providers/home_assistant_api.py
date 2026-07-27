@@ -204,6 +204,21 @@ class HomeAssistantForecastProviderBuilder:
 
     def build(self) -> "HomeAssistantForecastProvider":
         """Builds the HomeAssistantForecastProvider instance."""
+        if not any(
+            (
+                self.entity_forecast_power_actual_h,
+                self.entity_forecast_power_next_1h,
+                self.entity_forecast_power_next_12h,
+                self.entity_forecast_power_next_24h,
+                self.entity_forecast_energy_actual_h,
+                self.entity_forecast_energy_next_1h,
+                self.entity_forecast_energy_today,
+                self.entity_forecast_energy_tomorrow,
+                self.entity_forecast_energy_remaining_today,
+            )
+        ):
+            raise ForecastError("At least one Home Assistant forecast entity is required.")
+
         forecast_provider = HomeAssistantForecastProvider(
             home_assistant=self.home_assistant,
             entity_forecast_power_actual_h=self.entity_forecast_power_actual_h,

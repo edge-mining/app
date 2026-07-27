@@ -5,6 +5,7 @@ import pytest
 from edge_mining.adapters.domain.forecast.providers.home_assistant_api import (
     HomeAssistantForecastProviderFactory,
 )
+from edge_mining.domain.forecast.exceptions import ForecastError
 from edge_mining.shared.adapter_configs.forecast import ForecastProviderHomeAssistantConfig
 from edge_mining.shared.external_services.common import ExternalServiceAdapter
 
@@ -33,3 +34,15 @@ async def test_factory_accepts_partial_entity_configuration():
 
     assert len(forecast.intervals) == 1
     home_assistant.get_entity_state.assert_awaited_once_with("sensor.solar_forecast_today")
+
+
+def test_factory_rejects_empty_entity_configuration():
+    home_assistant = MagicMock()
+    home_assistant.external_service_type = ExternalServiceAdapter.HOME_ASSISTANT_API
+
+    with pytest.raises(ForecastError, match="At least one Home Assistant forecast entity is required"):
+        HomeAssistantForecastProviderFactory().create(
+            config=ForecastProviderHomeAssistantConfig(),
+            logger=None,
+            external_service=home_assistant,
+        )
