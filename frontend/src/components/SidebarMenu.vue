@@ -318,10 +318,11 @@ const isClimateActive = computed(() =>
             <RouterLink
               to="/settings/system"
               class="w-full text-sm font-medium"
-              active-class="active text-primary"
+              active-class="active"
+              :title="collapsed ? 'System' : undefined"
             >
               <PhGearSix :size="18" />
-              System
+              <span class="nav-label">System</span>
             </RouterLink>
           </li>
         </ul>

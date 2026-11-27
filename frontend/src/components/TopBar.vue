@@ -33,6 +33,7 @@ const PAGE_META: Record<string, { section: string; title: string }> = {
   "settings.climateMonitors": { section: "Climate", title: "Monitors" },
   "settings.externalServices": { section: "System", title: "External Services" },
   "settings.notifiers": { section: "System", title: "Notifiers" },
+  "settings.system": { section: "System", title: "System" },
 };
 
 const pageMeta = computed(() => PAGE_META[String(route.name)] ?? { section: "", title: "" });
