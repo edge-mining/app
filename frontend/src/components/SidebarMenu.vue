@@ -347,20 +347,8 @@ const isClimateActive = computed(() =>
   z-index: 0;
 }
 
-/* Menu items carry the Edge chamfer so BOTH the hover highlight and the active
-   state share the same beveled shape (no rounded hover background). */
 .menu li > a,
 .menu summary {
-  --edge-bevel: 0.5rem;
-  border-radius: 0;
-  clip-path: polygon(
-    var(--edge-bevel) 0,
-    100% 0,
-    100% calc(100% - var(--edge-bevel)),
-    calc(100% - var(--edge-bevel)) 100%,
-    0 100%,
-    0 var(--edge-bevel)
-  );
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 

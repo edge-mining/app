@@ -668,17 +668,17 @@ const filteredAvailableRules = computed(() => {
 
       <!-- Tab Switcher -->
       <div class="px-6 pt-4">
-        <div class="relative flex bg-base-200/60 rounded-none p-1 gap-1">
-          <!-- Sliding indicator (carries the edge chamfer for the active tab) -->
+        <div class="relative flex bg-base-200/60 rounded-lg p-1 gap-1">
+          <!-- Sliding indicator for the active tab -->
           <div
-            class="tab-indicator edge-bevel absolute top-1 bottom-1 transition-all duration-300 ease-in-out"
+            class="tab-indicator absolute top-1 bottom-1 rounded-md transition-all duration-300 ease-in-out"
             :class="activeRuleTab === 'start'
               ? 'bg-primary/20 border border-primary/30 shadow-sm'
               : 'bg-rose-300/20 border border-rose-300/30 shadow-sm'"
             :style="{ left: activeRuleTab === 'start' ? 'calc(0.25rem)' : 'calc(50% + 0.125rem)', width: 'calc(50% - 0.375rem)' }"
           ></div>
           <button
-            class="relative z-[1] flex-1 flex items-center justify-center gap-2 rounded-none py-2 px-3 text-sm font-medium transition-colors duration-200 cursor-pointer"
+            class="relative z-[1] flex-1 flex items-center justify-center gap-2 rounded-md py-2 px-3 text-sm font-medium transition-colors duration-200 cursor-pointer"
             :class="activeRuleTab === 'start'
               ? 'text-primary'
               : 'text-base-content/50 hover:text-base-content/80'"
@@ -691,7 +691,7 @@ const filteredAvailableRules = computed(() => {
             </span>
           </button>
           <button
-            class="relative z-[1] flex-1 flex items-center justify-center gap-2 rounded-none py-2 px-3 text-sm font-medium transition-colors duration-200 cursor-pointer"
+            class="relative z-[1] flex-1 flex items-center justify-center gap-2 rounded-md py-2 px-3 text-sm font-medium transition-colors duration-200 cursor-pointer"
             :class="activeRuleTab === 'stop'
               ? 'text-rose-300'
               : 'text-base-content/50 hover:text-base-content/80'"

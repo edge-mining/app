@@ -95,10 +95,10 @@ function handleCheck() {
     <!-- Header -->
     <div class="flex items-start justify-between p-4 pb-2">
       <div class="flex items-center gap-3 min-w-0">
-        <!-- Icon (beveled chip + health dot kept outside so it isn't clipped) -->
+        <!-- Icon (chip + health dot kept outside the chip) -->
         <div class="relative flex-shrink-0">
           <div
-            class="edge-bevel flex h-12 w-12 items-center justify-center bg-base-100/60"
+            class="rounded-xl flex h-12 w-12 items-center justify-center bg-base-100/60"
           >
             <PhGitBranch :size="28" weight="duotone" class="text-indigo-400" />
           </div>

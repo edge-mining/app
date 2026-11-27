@@ -17,7 +17,7 @@ defineProps<{
   <div class="kpi-card flex items-center gap-3 rounded-box border border-base-300/50 bg-base-200 px-4 py-3">
     <!-- Icon -->
     <div
-      class="edge-bevel flex h-10 w-10 flex-shrink-0 items-center justify-center"
+      class="rounded-lg flex h-10 w-10 flex-shrink-0 items-center justify-center"
       :class="iconBgColor || 'bg-primary/15'"
     >
       <component :is="icon" :size="20" weight="duotone" :class="iconColor || 'text-primary'" />

@@ -1,9 +1,7 @@
 <script setup lang="ts">
 /**
  * EdgeToggle — brand toggle switch that replaces the DaisyUI `.toggle`.
- * Both the track and the sliding knob carry the 45° Edge chamfer (top-left +
- * bottom-right) via clip-path, so the motif renders identically on all
- * browsers. Keeps native checkbox semantics via a visually-hidden input, so it
+ * Rounded pill track with a circular knob, styled with the theme colors. Keeps native checkbox semantics via a visually-hidden input, so it
  * works with v-model and, when an optional label is provided, clicking the text
  * toggles it too.
  */
@@ -83,14 +81,7 @@ function onChange(event: Event) {
   height: var(--th);
   background-color: var(--color-base-300);
   transition: background-color 0.2s ease;
-  clip-path: polygon(
-    var(--tb) 0,
-    100% 0,
-    100% calc(100% - var(--tb)),
-    calc(100% - var(--tb)) 100%,
-    0 100%,
-    0 var(--tb)
-  );
+  border-radius: 9999px;
 }
 
 .edge-toggle-knob {
@@ -101,14 +92,7 @@ function onChange(event: Event) {
   height: var(--ks);
   background-color: var(--color-base-content);
   transition: transform 0.2s ease, background-color 0.2s ease;
-  clip-path: polygon(
-    var(--kb) 0,
-    100% 0,
-    100% calc(100% - var(--kb)),
-    calc(100% - var(--kb)) 100%,
-    0 100%,
-    0 var(--kb)
-  );
+  border-radius: 9999px;
 }
 
 .edge-toggle.is-on .edge-toggle-track {
@@ -135,24 +119,18 @@ function onChange(event: Event) {
   --th: 1.5rem;
   --ks: 1.1rem;
   --pad: 0.2rem;
-  --tb: 0.3rem;
-  --kb: 0.22rem;
 }
 .edge-toggle-sm {
   --tw: 2.25rem;
   --th: 1.25rem;
   --ks: 0.9rem;
   --pad: 0.175rem;
-  --tb: 0.26rem;
-  --kb: 0.2rem;
 }
 .edge-toggle-xs {
   --tw: 1.75rem;
   --th: 1rem;
   --ks: 0.7rem;
   --pad: 0.15rem;
-  --tb: 0.22rem;
-  --kb: 0.16rem;
 }
 
 /* Colors */

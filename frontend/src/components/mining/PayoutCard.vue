@@ -26,7 +26,7 @@ function formatFrequency(f?: string | null): string {
 </script>
 
 <template>
-  <div class="edge-surface rounded-xl border border-base-300/50 bg-base-200 overflow-hidden">
+  <div class="rounded-xl border border-base-300/50 bg-base-200 overflow-hidden">
     <div class="flex items-center justify-between px-4 py-3 border-b border-base-300/10">
       <div class="flex items-center gap-2">
         <PhCurrencyBtc :size="16" class="text-yellow-400" />

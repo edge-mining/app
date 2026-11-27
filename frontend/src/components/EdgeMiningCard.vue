@@ -67,10 +67,10 @@ import { computed } from "vue";
     <!-- Header -->
     <div class="flex items-start justify-between p-4 pb-3">
       <div class="flex items-center gap-3">
-        <!-- Icon Container (beveled chip + pulse kept outside so it isn't clipped) -->
+        <!-- Icon Container (chip + pulse kept outside the chip) -->
         <div class="relative flex-shrink-0">
           <div
-            class="edge-bevel flex h-12 w-12 items-center justify-center"
+            class="rounded-xl flex h-12 w-12 items-center justify-center"
             :class="mergedStyle.iconBgColor"
           >
             <slot name="icon">

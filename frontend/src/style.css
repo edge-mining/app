@@ -18,7 +18,7 @@ html {
   /* Flat, unified surfaces (issue #32, matching the reference screenshot):
      page/sidebar ~#212121, cards ~#282828, subtle borders. base-200 (cards)
      sits only a hair above base-100 (page) so cards read as delineated by
-     their border/chamfer, not by layering. base-300 = borders/dividers. */
+     their border, not by layering. base-300 = borders/dividers. */
   --color-base-100: oklch(25% 0 0);
   --color-base-200: oklch(28% 0 0);
   --color-base-300: oklch(34% 0 0);
@@ -70,8 +70,8 @@ html {
 /* ---------------------------------------------------------------------------
    Surfaces — layered dark theme.
    Flat look: the outer content container (.card, used to wrap each view) shares
-   the page background (base-100) and is delineated only by its hairline border +
-   chamfer — no jump from the page. Inner surfaces (.panel) and the small cards
+   the page background (base-100) and is delineated only by its hairline border —
+   no jump from the page. Inner surfaces (.panel) and the small cards
    (KPI/CRUD) sit a hair lighter on base-200.
 --------------------------------------------------------------------------- */
 .card {
@@ -129,96 +129,14 @@ html {
   @apply border-base-300 text-base-content/60 bg-base-100;
 }
 
-/* ---------------------------------------------------------------------------
-   Edge brand motif — 45° chamfer on the SAME two corners (top-left +
-   bottom-right) of every graphic element, echoing the logo's diagonal strokes.
-   Implemented with clip-path so it renders identically on ALL browsers
-   (corner-shape is Chromium-only, so it is not used here). One shared polygon
-   is applied to surfaces, controls, badges and icon chips; the size is tuned
-   per element via --edge-bevel. The two cut corners leave their diagonal
-   border open — on brand with the logo. (Surfaces carry no drop-shadow: see
-   the note on the surface rule below for why.)
---------------------------------------------------------------------------- */
-:root {
-  --edge-bevel: 0.5rem;
-}
-
-.edge-bevel,
-.edge-surface,
-.card,
-.panel,
-.edge-mining-card,
-.policy-card,
-.modal-box,
-.kpi-card,
-.chart-panel,
-.miner-tile,
-.stat-card,
-.alert,
-.join,
-.btn:not(.btn-circle):not(.join-item),
-.input:not(.join-item),
-.select:not(.join-item),
-.textarea:not(.join-item),
-.file-input:not(.join-item),
-.badge,
-.status-badge,
-:where(.rounded-lg, .rounded-xl, .rounded-2xl, .rounded-3xl, .rounded-box):not(.rounded-full):not(.join-item):not(.toggle) {
-  border-radius: 0 !important;
-  clip-path: polygon(
-    var(--edge-bevel) 0,
-    100% 0,
-    100% calc(100% - var(--edge-bevel)),
-    calc(100% - var(--edge-bevel)) 100%,
-    0 100%,
-    0 var(--edge-bevel)
-  );
-}
-
-/* Larger chamfer on surfaces. NOTE: we intentionally do NOT add a shadow here.
-   A box-shadow would be clipped by clip-path, and filter: drop-shadow (the only
-   way to make a shadow follow the chamfer) establishes a containing block that
-   traps position: fixed descendants — which would confine modals opened from
-   inside a card to that card's box. Depth comes from the layered base-200 /
-   base-100 surfaces plus the hairline border instead. */
-.edge-surface,
-.card,
-.panel,
-.edge-mining-card,
-.policy-card,
-.modal-box,
-.kpi-card,
-.chart-panel,
-.miner-tile,
-.stat-card {
-  --edge-bevel: 0.6rem;
-}
-
-/* Per-element chamfer sizes */
-:where(.rounded-lg, .rounded-xl, .rounded-2xl, .rounded-3xl, .rounded-box):not(.rounded-full):not(.join-item):not(.toggle) {
-  --edge-bevel: 0.45rem;
-}
-
-.btn:not(.btn-circle):not(.join-item),
-.join {
-  --edge-bevel: 0.42rem;
-}
-
-.edge-bevel,
-.input:not(.join-item),
-.select:not(.join-item),
-.textarea:not(.join-item),
-.file-input:not(.join-item),
-.badge,
-.status-badge {
-  --edge-bevel: 0.38rem;
-}
-
-/* Joined controls: the group is beveled as a whole (clip-path on .join), so the
-   inner items must be square — the container defines the group's chamfered
-   outline while the seams between items stay straight. */
+/* Joined controls: inner items stay square so the seams are straight. */
 .join > * {
   border-radius: 0 !important;
+}
+
+/* Round the custom surfaces that DaisyUI does not style itself */
+.panel {
+  @apply rounded-box;
 }
 
 /* Modal styling - layered surface with pronounced elevation */
