@@ -530,7 +530,7 @@ const forecastIntervalData = computed<ForecastIntervalData[]>(() => {
               Activity
             </h2>
           </div>
-          <div class="rounded-xl border border-base-300/20 bg-base-100/30 backdrop-blur-sm p-3 max-h-[420px] overflow-y-auto">
+          <div class="rounded-xl border border-base-300/50 bg-base-200 p-3 max-h-[420px] overflow-y-auto">
             <ActivityFeed :events="events" />
           </div>
         </div>
@@ -543,7 +543,7 @@ const forecastIntervalData = computed<ForecastIntervalData[]>(() => {
               Last Policy Rule
             </h2>
           </div>
-          <div class="rounded-xl border border-base-300/20 bg-base-100/30 backdrop-blur-sm p-4">
+          <div class="rounded-xl border border-base-300/50 bg-base-200 p-4">
             <div class="flex flex-col items-center justify-center py-6 text-center">
               <div class="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mb-3">
                 <PhShieldCheck :size="24" class="text-primary/30" />

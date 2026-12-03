@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Frontend visual redesign**: a flatter, denser dark look for the whole UI. The brand palette (primary green `#beffa3`, secondary amber `#f4b860`, accent red `#fe5f55`), the Plus Jakarta Sans font, the Phosphor icon set and the rounded corners are unchanged.
+  - Flat, unified surfaces in the `edge` theme (`frontend/src/style.css`): the page, the sidebar and the outer container of each view share `base-100`, small cards and panels sit on `base-200`, separated by hairline `base-300` borders and no elevation shadows. Denser base type scale (`14.4px`).
+  - New shared utilities: `.panel`, `.status-badge` (with `success`/`warning`/`error`/`info`/`neutral` variants), `.eyebrow` and `.section-title`.
+  - Hardcoded surfaces (`bg-neutral-800`, translucent `bg-base-100/*` card roots, modal backgrounds) moved onto theme tokens for a consistent look across all pages.
+  - Sidebar grouped into `Monitoring` / `Configuration` / `System` sections. On desktop it pushes the content and collapses to an icon-only rail, where clicking a group icon expands the sidebar and opens that group's first page; on mobile it is an overlay drawer with a backdrop that closes on navigation or on a click outside. The menu scrolls when many groups are expanded, and the active item is a solid brand-green fill.
+  - The top bar stays visible and shows the current section and page title; the bottom bar status pills use `.status-badge`.
+  - New `EdgeToggle` component replacing the DaisyUI toggle.
+  - Modals are rendered at the document body, fit the visible viewport on mobile and stack their footer buttons full-width on small screens.
+  - Mobile usability: card edit/delete actions are always visible, rule cards and the Start/Stop rules tab switcher adapt to small screens, and the settings KPI stat cards fit on a single row.
+  - Smaller refinements: clearer feature groups in the miner modal, single-line ID tooltips with copy feedback, readable axis labels on the Home Loads chart, a `danger` style for the delete confirmation button, and the System settings page aligned with the new shell.
+
 ### Fixed
 
 - **Home load history timezone handling**: the optimization loop built its 24h look-back window with a naive `datetime.now()`, clashing with the timezone-aware (UTC) timestamps returned by Home Assistant and the persistence layer and raising "can't compare offset-naive and offset-aware datetimes". The look-back window, the merged-consumption timestamp and the history purge cut-off now use UTC-aware timestamps consistently (`optimization_service.py`, `home_load_history_service.py`).

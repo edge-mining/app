@@ -96,7 +96,7 @@ onBeforeUnmount(() => {
   <div class="space-y-2">
     <div
       ref="mapContainer"
-      class="h-72 w-full rounded-xl border border-base-300/40 overflow-hidden bg-neutral-900 z-0"
+      class="h-72 w-full rounded-xl border border-base-300/50 overflow-hidden bg-base-200 z-0"
     ></div>
     <p class="text-sm text-base-content/60">
       Click on the map or drag the marker to set your location ·

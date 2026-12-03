@@ -415,8 +415,8 @@ function formatWh(v: number): string {
 </script>
 
 <template>
-  <dialog class="modal" :class="{ 'modal-open': open }">
-    <div class="modal-box max-w-4xl bg-base-100 border border-base-300/60">
+  <Teleport to="body"><dialog class="modal" :class="{ 'modal-open': open }">
+    <div class="modal-box max-w-4xl bg-base-200 border border-base-300/70">
       <!-- Header -->
       <div class="flex items-center justify-between mb-6">
         <div class="flex items-center gap-3">
@@ -486,19 +486,19 @@ function formatWh(v: number): string {
 
       <!-- Stats cards -->
       <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
-        <div class="stat-card bg-neutral-800/80 border border-cyan-500/30 rounded-xl p-3">
+        <div class="stat-card bg-base-200 border border-cyan-500/30 rounded-xl p-3">
           <div class="text-lg font-bold text-cyan-400">{{ formatWatts(stats.avgPower) }}</div>
           <div class="text-xs text-base-content/50">Avg Power</div>
         </div>
-        <div class="stat-card bg-neutral-800/80 border border-cyan-500/30 rounded-xl p-3">
+        <div class="stat-card bg-base-200 border border-cyan-500/30 rounded-xl p-3">
           <div class="text-lg font-bold text-cyan-300">{{ formatWatts(stats.peakPower) }}</div>
           <div class="text-xs text-base-content/50">Peak Power</div>
         </div>
-        <div class="stat-card bg-neutral-800/80 border border-cyan-500/30 rounded-xl p-3">
+        <div class="stat-card bg-base-200 border border-cyan-500/30 rounded-xl p-3">
           <div class="text-lg font-bold text-cyan-200">{{ formatWh(stats.totalEnergy) }}</div>
           <div class="text-xs text-base-content/50">Total Energy</div>
         </div>
-        <div class="stat-card bg-neutral-800/80 border border-cyan-500/30 rounded-xl p-3">
+        <div class="stat-card bg-base-200 border border-cyan-500/30 rounded-xl p-3">
           <div class="text-lg font-bold text-cyan-100">{{ stats.dataPoints }}</div>
           <div class="text-xs text-base-content/50">Data Points</div>
         </div>
@@ -506,19 +506,19 @@ function formatWh(v: number): string {
 
       <!-- Forecast stats cards -->
       <div v-if="forecastStats.dataPoints > 0" class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
-        <div class="stat-card bg-neutral-800/80 border border-purple-500/30 rounded-xl p-3">
+        <div class="stat-card bg-base-200 border border-purple-500/30 rounded-xl p-3">
           <div class="text-lg font-bold text-purple-400">{{ formatWatts(forecastStats.avgPower) }}</div>
           <div class="text-xs text-base-content/50">Forecast Avg Power</div>
         </div>
-        <div class="stat-card bg-neutral-800/80 border border-purple-500/30 rounded-xl p-3">
+        <div class="stat-card bg-base-200 border border-purple-500/30 rounded-xl p-3">
           <div class="text-lg font-bold text-purple-300">{{ formatWatts(forecastStats.peakPower) }}</div>
           <div class="text-xs text-base-content/50">Forecast Peak Power</div>
         </div>
-        <div class="stat-card bg-neutral-800/80 border border-purple-500/30 rounded-xl p-3">
+        <div class="stat-card bg-base-200 border border-purple-500/30 rounded-xl p-3">
           <div class="text-lg font-bold text-purple-200">{{ formatWh(forecastStats.totalEnergy) }}</div>
           <div class="text-xs text-base-content/50">Forecast Energy</div>
         </div>
-        <div class="stat-card bg-neutral-800/80 border border-purple-500/30 rounded-xl p-3">
+        <div class="stat-card bg-base-200 border border-purple-500/30 rounded-xl p-3">
           <div class="text-lg font-bold text-purple-100">{{ forecastStats.dataPoints }}</div>
           <div class="text-xs text-base-content/50">Forecast Points</div>
         </div>
@@ -536,7 +536,7 @@ function formatWh(v: number): string {
       </div>
 
       <!-- Chart -->
-      <div class="bg-neutral-800/50 rounded-xl border border-base-300/40 p-3">
+      <div class="bg-base-200 rounded-xl border border-base-300/40 p-3">
         <div v-if="loading" class="flex items-center justify-center h-[320px]">
           <span class="loading loading-spinner loading-lg text-primary"></span>
         </div>
@@ -560,7 +560,7 @@ function formatWh(v: number): string {
     <form method="dialog" class="modal-backdrop bg-black/50">
       <button @click="handleClose">close</button>
     </form>
-  </dialog>
+  </dialog></Teleport>
 
   <ConfirmDialog
     :open="showClearConfirm"
@@ -605,8 +605,8 @@ function formatWh(v: number): string {
   </Teleport>
 
   <!-- Collect Dialog -->
-  <dialog class="modal" :class="{ 'modal-open': showCollectDialog }">
-    <div class="modal-box max-w-md bg-base-100 border border-base-300/60">
+  <Teleport to="body"><dialog class="modal" :class="{ 'modal-open': showCollectDialog }">
+    <div class="modal-box max-w-md bg-base-200 border border-base-300/70">
       <!-- Header -->
       <div class="flex items-center gap-3 mb-5">
         <div class="h-10 w-10 rounded-xl bg-info/10 flex items-center justify-center shrink-0">
@@ -659,5 +659,5 @@ function formatWh(v: number): string {
     <form method="dialog" class="modal-backdrop bg-black/50">
       <button @click="showCollectDialog = false">close</button>
     </form>
-  </dialog>
+  </dialog></Teleport>
 </template>
