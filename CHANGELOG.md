@@ -9,14 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Frontend visual redesign** — reworked the UI toward a denser, layered dark look while keeping the Edge brand palette (primary green `#beffa3`, secondary amber `#f4b860`, accent red `#fe5f55`), the Plus Jakarta Sans font and the Phosphor icon set:
-  - Layered dark surfaces via the `edge` theme in `frontend/src/style.css`: page background on `base-100` (near-black), cards/panels one step lighter on `base-200`, hairline `base-300` borders and soft elevation shadows (`--depth: 1`). Tighter corner radii and a denser base type scale (`14.4px`).
-  - Shared component styles refined (`.card`/`.modal-box`) and new reusable utilities added: `.panel`, `.status-badge` (+ `success`/`warning`/`error`/`info`/`neutral` variants), `.eyebrow`, `.section-title`.
-  - Shell: sidebar grouped into `Monitoring` / `Configuration` / `System` sections with the brand name and a softer glow; top bar now shows the current section/page title; bottom bar status pills use the unified `.status-badge`.
-  - Sidebar behaviour is now responsive: on desktop it is in-flow and pushes the content (no overlap), open by default, and the toggle collapses it to an **icon-only rail** (never hidden); on mobile it is a hidden overlay drawer with a backdrop that closes on navigation or on a click outside. Menu items (hover and active) share the same **45° beveled shape echoing the Edge logo** — the active item is a solid brand-green fill — with a side gutter so the highlight does not touch the sidebar edges.
-  - Dashboards and cards: KPI cards, chart panels, miner tiles and CRUD cards moved onto the layered `base-200` surfaces with consistent borders/shadows; ApexCharts kept transparent over the new surfaces.
-  - Normalized hardcoded surfaces (`bg-neutral-800`, translucent `bg-base-100/*` card roots, modal `bg-base-100`) onto theme tokens for a consistent look across all pages.
-  - **Edge brand motif** propagated across every graphic element as a recognizable fingerprint: the same 45° chamfer on the top-left + bottom-right corners now shapes cards, panels, modals, KPI cards, tiles, dashboard panels, buttons (including outline and icon-square), inputs, selects, textareas, joined controls, badges, alerts and icon chips. The bevel is implemented with `clip-path` so it renders identically on all browsers, with `filter: drop-shadow` on elevated surfaces so the shadow follows the chamfer. Joined controls are beveled as a group (the container is clipped, inner seams stay straight). Toggle switches are now a dedicated `EdgeToggle` component whose track and sliding knob are both chamfered with `clip-path` (cross-browser), replacing the DaisyUI toggle; circular elements (avatars, status dots, radios) stay round.
+- **Frontend visual redesign**: a flatter, denser dark look for the whole UI. The brand palette (primary green `#beffa3`, secondary amber `#f4b860`, accent red `#fe5f55`), the Plus Jakarta Sans font, the Phosphor icon set and the rounded corners are unchanged.
+  - Flat, unified surfaces in the `edge` theme (`frontend/src/style.css`): the page, the sidebar and the outer container of each view share `base-100`, small cards and panels sit on `base-200`, separated by hairline `base-300` borders and no elevation shadows. Denser base type scale (`14.4px`).
+  - New shared utilities: `.panel`, `.status-badge` (with `success`/`warning`/`error`/`info`/`neutral` variants), `.eyebrow` and `.section-title`.
+  - Hardcoded surfaces (`bg-neutral-800`, translucent `bg-base-100/*` card roots, modal backgrounds) moved onto theme tokens for a consistent look across all pages.
+  - Sidebar grouped into `Monitoring` / `Configuration` / `System` sections. On desktop it pushes the content and collapses to an icon-only rail, where clicking a group icon expands the sidebar and opens that group's first page; on mobile it is an overlay drawer with a backdrop that closes on navigation or on a click outside. The menu scrolls when many groups are expanded, and the active item is a solid brand-green fill.
+  - The top bar stays visible and shows the current section and page title; the bottom bar status pills use `.status-badge`.
+  - New `EdgeToggle` component replacing the DaisyUI toggle.
+  - Modals are rendered at the document body, fit the visible viewport on mobile and stack their footer buttons full-width on small screens.
+  - Mobile usability: card edit/delete actions are always visible, rule cards and the Start/Stop rules tab switcher adapt to small screens, and the settings KPI stat cards fit on a single row.
+  - Smaller refinements: clearer feature groups in the miner modal, single-line ID tooltips with copy feedback, readable axis labels on the Home Loads chart, a `danger` style for the delete confirmation button, and the System settings page aligned with the new shell.
 
 ### Fixed
 
