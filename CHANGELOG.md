@@ -69,6 +69,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Home load history timezone handling**: the optimization loop built its 24h look-back window with a naive `datetime.now()`, clashing with the timezone-aware (UTC) timestamps returned by Home Assistant and the persistence layer and raising "can't compare offset-naive and offset-aware datetimes". The look-back window, the merged-consumption timestamp and the history purge cut-off now use UTC-aware timestamps consistently (`optimization_service.py`, `home_load_history_service.py`).
 - Unified the dashboard background color with the rest of the interface: the main content area now uses the same grey (`base-100`) as the sidebar, cards, top bar, and bottom bar instead of a lighter `base-200`, reinforcing the flat visual style (#32).
+- **System settings location map**: the map tiles were served by CARTO basemaps, which now require an API key and returned an "API key required" placeholder instead of the map. The location picker now uses the Esri Dark Gray Canvas basemap (with a labels overlay), which needs no key and keeps the dark look (`LocationMapPicker.vue`).
 
 ## [Pre-Release Rev3]
 
