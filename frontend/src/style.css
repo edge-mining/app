@@ -129,11 +129,6 @@ html {
   @apply border-base-300 text-base-content/60 bg-base-100;
 }
 
-/* Joined controls: inner items stay square so the seams are straight. */
-.join > * {
-  border-radius: 0 !important;
-}
-
 /* Round the custom surfaces that DaisyUI does not style itself */
 .panel {
   @apply rounded-box;
