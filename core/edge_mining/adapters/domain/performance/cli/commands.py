@@ -22,6 +22,7 @@ from edge_mining.domain.performance.exceptions import (
 from edge_mining.shared.adapter_configs.performance import (
     MiningPerformanceTrackerBraiinsPoolConfig,
     MiningPerformanceTrackerDummyConfig,
+    MiningPerformanceTrackerHomeMiningItaliaConfig,
     MiningPerformanceTrackerOceanConfig,
 )
 from edge_mining.shared.interfaces.config import MiningPerformanceTrackerConfig
@@ -96,10 +97,31 @@ def handle_tracker_braiins_config() -> MiningPerformanceTrackerConfig:
     )
 
 
+def handle_tracker_home_mining_italia_config() -> MiningPerformanceTrackerConfig:
+    """Prompt Home Mining Italia tracker configuration fields."""
+    bitcoin_address: str = click.prompt("Bitcoin address", type=str)
+    api_base_url: str = click.prompt(
+        "Home Mining Italia API base URL",
+        type=str,
+        default="https://solo.homeminingitalia.org",
+    )
+    request_timeout_seconds: int = click.prompt(
+        "Request timeout (seconds)",
+        type=int,
+        default=10,
+    )
+    return MiningPerformanceTrackerHomeMiningItaliaConfig(
+        bitcoin_address=bitcoin_address,
+        api_base_url=api_base_url,
+        request_timeout_seconds=request_timeout_seconds,
+    )
+
+
 _TRACKER_CONFIG_HANDLERS = {
     MiningPerformanceTrackerAdapter.DUMMY: handle_tracker_dummy_config,
     MiningPerformanceTrackerAdapter.OCEAN: handle_tracker_ocean_config,
     MiningPerformanceTrackerAdapter.BRAIINS_POOL: handle_tracker_braiins_config,
+    MiningPerformanceTrackerAdapter.HOME_MINING_ITALIA: handle_tracker_home_mining_italia_config,
 }
 
 
