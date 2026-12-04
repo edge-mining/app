@@ -269,7 +269,7 @@ const formattedPoolHashRate24h = computed(() => formatHashRateTH(totalPoolHashRa
     <!-- Empty state when no performance tracker data -->
     <div
       v-if="unitPerformances.length === 0"
-      class="rounded-xl border border-base-300/20 bg-base-100/30 backdrop-blur-sm p-8 text-center"
+      class="rounded-xl border border-base-300/50 bg-base-200 p-8 text-center"
     >
       <PhTrendUp :size="36" class="mx-auto text-base-content/15 mb-2" />
       <span class="block text-sm text-base-content/40">

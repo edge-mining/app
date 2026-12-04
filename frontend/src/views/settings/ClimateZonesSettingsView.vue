@@ -148,15 +148,15 @@ function handleDelete(zone: ClimateZone) {
       <div class="space-y-6">
         <!-- Stats Cards -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-          <div class="stat-card bg-neutral-800/80 border border-base-300/40 rounded-xl p-3 sm:p-4 min-w-0">
+          <div class="stat-card bg-base-200 border border-base-300/40 rounded-xl p-3 sm:p-4 min-w-0">
             <div class="stat-value text-primary">{{ stats.totalZones }}</div>
             <div class="stat-label">Total Zones</div>
           </div>
-          <div class="stat-card bg-neutral-800/80 border border-base-300/40 rounded-xl p-3 sm:p-4 min-w-0">
+          <div class="stat-card bg-base-200 border border-base-300/40 rounded-xl p-3 sm:p-4 min-w-0">
             <div class="stat-value text-success">{{ stats.linkedZones }}</div>
             <div class="stat-label">With Monitor</div>
           </div>
-          <div class="stat-card bg-neutral-800/80 border border-base-300/40 rounded-xl p-3 sm:p-4 min-w-0">
+          <div class="stat-card bg-base-200 border border-base-300/40 rounded-xl p-3 sm:p-4 min-w-0">
             <div class="stat-value text-info">{{ stats.totalArea > 0 ? stats.totalArea.toFixed(0) + ' m²' : '-' }}</div>
             <div class="stat-label">Total Area</div>
           </div>

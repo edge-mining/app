@@ -40,7 +40,7 @@ function formatUptime(seconds?: number): string {
 </script>
 
 <template>
-  <div class="rounded-xl border border-base-300/20 bg-base-100/30 backdrop-blur-sm overflow-hidden">
+  <div class="rounded-xl border border-base-300/50 bg-base-200 overflow-hidden">
     <div class="flex items-center justify-between px-4 py-3 border-b border-base-300/10">
       <div class="flex items-center gap-2 min-w-0">
         <span
@@ -135,7 +135,7 @@ function formatUptime(seconds?: number): string {
           <div
             v-for="hb in state.hashboards"
             :key="hb.index"
-            class="rounded bg-base-100/40 border border-base-300/10 px-2 py-1 flex flex-col gap-0.5"
+            class="rounded bg-base-100 border border-base-300/40 px-2 py-1 flex flex-col gap-0.5"
           >
             <span class="text-[10px] text-base-content/40">#{{ hb.index }}</span>
             <span class="text-[11px] font-mono text-emerald-400">

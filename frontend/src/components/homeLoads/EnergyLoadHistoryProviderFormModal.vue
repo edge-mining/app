@@ -135,8 +135,8 @@ function handleSave() {
 </script>
 
 <template>
-  <dialog class="modal" :class="{ 'modal-open': open }">
-    <div class="modal-box max-w-3xl bg-base-100 border border-base-300/60">
+  <Teleport to="body"><dialog class="modal" :class="{ 'modal-open': open }">
+    <div class="modal-box max-w-3xl bg-base-200 border border-base-300/70">
       <div class="flex items-center justify-between mb-6">
         <div class="flex items-center gap-3">
           <div class="h-10 w-10 rounded-xl bg-base-200/60 flex items-center justify-center">
@@ -248,7 +248,7 @@ function handleSave() {
           </div>
         </div>
 
-        <div class="flex justify-end gap-3 pt-4 border-t border-base-300/40">
+        <div class="modal-footer flex flex-col sm:flex-row sm:justify-end gap-3 pt-4 border-t border-base-300/40">
           <button type="button" class="btn btn-ghost" @click="handleClose">Cancel</button>
           <button type="submit" class="btn btn-primary gap-2" :disabled="!isFormValid">
             <PhFloppyDisk :size="18" />
@@ -261,5 +261,5 @@ function handleSave() {
     <form method="dialog" class="modal-backdrop bg-black/50">
       <button @click="handleClose">close</button>
     </form>
-  </dialog>
+  </dialog></Teleport>
 </template>

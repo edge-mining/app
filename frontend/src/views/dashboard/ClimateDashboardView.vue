@@ -359,7 +359,7 @@ const selectedZoneName = computed(() => {
       <!-- Bottom Row: Miner Status + Policy Status -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <!-- Miner Status -->
-        <div class="rounded-xl border border-base-300/20 bg-base-100/30 backdrop-blur-sm p-4">
+        <div class="rounded-xl border border-base-300/50 bg-base-200 p-4">
           <div class="flex items-center gap-2 mb-3">
             <PhCpu :size="16" class="text-indigo-400" />
             <span class="text-sm font-medium text-base-content/70">Miner Status</span>
@@ -401,7 +401,7 @@ const selectedZoneName = computed(() => {
         </div>
 
         <!-- Active Policies -->
-        <div class="rounded-xl border border-base-300/20 bg-base-100/30 backdrop-blur-sm p-4">
+        <div class="rounded-xl border border-base-300/50 bg-base-200 p-4">
           <div class="flex items-center gap-2 mb-3">
             <PhShieldCheck :size="16" class="text-emerald-400" />
             <span class="text-sm font-medium text-base-content/70">Active Policies</span>
@@ -435,7 +435,7 @@ const selectedZoneName = computed(() => {
       </div>
 
       <!-- Solar Surplus Indicator -->
-      <div class="rounded-xl border border-base-300/20 bg-base-100/30 backdrop-blur-sm p-4">
+      <div class="rounded-xl border border-base-300/50 bg-base-200 p-4">
         <div class="flex items-center gap-2 mb-3">
           <PhBatteryCharging :size="16" class="text-yellow-400" />
           <span class="text-sm font-medium text-base-content/70">Energy Balance</span>
