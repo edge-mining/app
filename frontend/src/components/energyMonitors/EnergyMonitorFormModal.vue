@@ -283,6 +283,7 @@ function handleSave() {
               v-if="formData.config"
               v-model="formData.config"
               :adapter-type="formData.adapter_type"
+              :external-service-id="requiresExternalService ? formData.external_service_id : undefined"
             />
             <div v-else class="text-sm text-base-content/50 italic py-4 text-center">
               Select an adapter type to see configuration options

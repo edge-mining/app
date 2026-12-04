@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Home Assistant entity autocomplete**: entity fields in the configuration forms now suggest the entities available in the linked Home Assistant service, searchable by friendly name or entity ID. Choosing an entity also sets the paired unit of measure when supported, and manual entry is still possible. Backed by the new `GET /external-services/{service_id}/entities` endpoint (#58).
 - **System settings management** — timezone, location (latitude/longitude) and the optimization scheduler interval are now user-editable from the app instead of environment variables (#54):
   - `SystemConfiguration` value object and typed `ConfigurationService.get_system_configuration()` / `update_system_configuration()`, persisted through the existing settings store
   - REST endpoints `GET` / `PUT /api/v1/system/settings`

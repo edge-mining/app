@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { PhEye, PhEyeSlash } from "@phosphor-icons/vue";
+import type { ExternalServiceEntity } from "../core/models/externalService";
+import EntityAutocomplete from "./EntityAutocomplete.vue";
 import {
 	type ConfigSchema,
 	type ConfigSchemaProperty,
@@ -25,13 +27,17 @@ const props = withDefaults(
 		/** If true, string entity fields get a fixed Home Assistant domain prefix
 		 *  chip (e.g. "sensor.", "switch."), derived per field from its default. */
 		sensorPrefix?: boolean;
+		/** Home Assistant entities suggested while filling an entity field. */
+		entities?: ExternalServiceEntity[];
 		/** Hide the field label (used when rendered inline as another field's addon). */
 		hideLabel?: boolean;
 		/** Hide the helper/description text. */
 		hideDescription?: boolean;
 	}>(),
-	{ required: false, sensorPrefix: false, hideLabel: false, hideDescription: false }
+	{ required: false, sensorPrefix: false, entities: () => [], hideLabel: false, hideDescription: false }
 );
+
+const emit = defineEmits<{ entitySelect: [entity: ExternalServiceEntity] }>();
 
 const value = defineModel<any>();
 
@@ -79,13 +85,20 @@ const showDescription = computed(
 
 // ── Entity with fixed Home Assistant domain prefix ──────────────
 
-const entityDisplayValue = computed(() =>
-	stripEntityPrefix(value.value, entityPrefix.value)
+const entityObjectId = computed<string>({
+	get: () => stripEntityPrefix(value.value, entityPrefix.value),
+	set: (objectId: string) => {
+		value.value = objectId ? entityPrefix.value + objectId : "";
+	},
+});
+
+const domainEntities = computed(() =>
+	props.entities.filter((entity) => entity.entity_id.startsWith(entityPrefix.value))
 );
 
-const onEntityInput = (event: Event) => {
-	const v = (event.target as HTMLInputElement).value;
-	value.value = v ? entityPrefix.value + v : "";
+const onEntitySelect = (entity: ExternalServiceEntity) => {
+	value.value = entity.entity_id;
+	emit("entitySelect", entity);
 };
 
 // ── Nested object fields ────────────────────────────────────────
@@ -217,9 +230,13 @@ const togglePassword = (key: string) => {
 				</div>
 
 				<!-- String entity with selectable Home Assistant domain prefix -->
-				<div
+				<EntityAutocomplete
 					v-else-if="fieldType === 'string' && isSensorEntityField"
-					class="join w-full"
+					v-model="entityObjectId"
+					:entities="domainEntities"
+					:required="required"
+					:label="property.title || formatFieldName(name)"
+					@select="onEntitySelect"
 				>
 					<select
 						v-model="entityDomain"
@@ -228,15 +245,7 @@ const togglePassword = (key: string) => {
 					>
 						<option v-for="domain in entityDomainOptions" :key="domain" :value="domain">{{ domain }}</option>
 					</select>
-					<input
-						:value="entityDisplayValue"
-						@input="onEntityInput"
-						type="text"
-						placeholder="entity_id"
-						:required="required"
-						class="input input-bordered input-sm join-item flex-1"
-					/>
-				</div>
+				</EntityAutocomplete>
 
 				<!-- String -->
 				<div v-else-if="fieldType === 'string'" class="relative">
