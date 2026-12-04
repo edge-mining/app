@@ -288,6 +288,10 @@ class ConfigurationServiceInterface(ABC):
         """List all miners in the system."""
 
     @abstractmethod
+    async def unlink_miner(self, miner_id: EntityId) -> None:
+        """Remove a miner from all the optimization units that target it."""
+
+    @abstractmethod
     async def remove_miner(self, miner_id: EntityId) -> Miner:
         """Remove a miner from the system."""
 
