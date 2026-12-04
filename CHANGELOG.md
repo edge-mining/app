@@ -7,10 +7,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Changed
-
-- Errors behind the 5xx responses of the miner endpoints are now logged with their traceback.
-
 ## [Pre-Release Rev4] - 2026-12-03
 
 ### Added
@@ -64,6 +60,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `MinerActionService`: extracted shared `_read_miner_info` / `_read_miner_limits`helpers and a `_temp_miner_for_controller` builder, reused by the miner- and controller-level info/limits/details reads.
 - System configuration (timezone, latitude, longitude, scheduler interval) now lives in the database and is managed from the app; the values are seeded from defaults on first run (#54).
 - Restructured the root `README.md` into an overview-first layout (project description, features, ecosystem, quick start with collapsible commands, documentation index) and moved the detailed installation, configuration and operations content into a new `docs/INSTALL.md`. Added a 256x256 project logo (`images/logo.png` and its `images/logo.svg` source) generated from the frontend mark.
+- Errors behind the 5xx responses of the miner endpoints are now logged with their traceback.
 
 ### Removed
 
