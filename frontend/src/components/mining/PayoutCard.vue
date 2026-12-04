@@ -21,7 +21,7 @@ function formatSats(sats: number | null | undefined): string {
 
 function formatFrequency(f?: string | null): string {
   if (!f) return "-";
-  return f.charAt(0).toUpperCase() + f.slice(1).toLowerCase();
+  return f.charAt(0).toUpperCase() + f.slice(1).toLowerCase().replace(/_/g, " ");
 }
 </script>
 

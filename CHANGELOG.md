@@ -43,6 +43,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Climate zones can be attached to an optimization unit; the optimizer collects per-zone readings and exposes the thermal state to the rule engine, so policies can drive mining toward the target temperature
   - Example "Solar Surplus Room Heating" policy
   - Frontend: climate zones/monitors management and a climate dashboard
+- **Home Mining Italia performance tracker**: current and 24h average hashrate and per-worker statistics from the [Home Mining Italia](https://solo.homeminingitalia.org) solo pool. Only the Bitcoin address is required (#64).
 
 ### Changed
 
