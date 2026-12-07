@@ -13,11 +13,12 @@ from edge_mining.adapters.domain.energy.schemas import (
     EnergySourceCreateSchema,
     EnergySourceSchema,
     EnergySourceUpdateSchema,
+    EnergyStateSnapshotSchema,
 )
 
 # Import dependency injection setup functions
-from edge_mining.adapters.infrastructure.api.setup import get_config_service
-from edge_mining.application.interfaces import ConfigurationServiceInterface
+from edge_mining.adapters.infrastructure.api.setup import get_adapter_service, get_config_service
+from edge_mining.application.interfaces import AdapterServiceInterface, ConfigurationServiceInterface
 from edge_mining.domain.common import EntityId, Watts
 from edge_mining.domain.energy.common import EnergyMonitorAdapter, EnergySourceType
 from edge_mining.domain.energy.entities import EnergyMonitor, EnergySource
@@ -112,6 +113,54 @@ async def get_energy_source(
         raise HTTPException(status_code=404, detail=str(e)) from e
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e)) from e
+
+
+class EnergySourceStateUnavailableError(Exception):
+    """The energy monitor of an energy source could not be read."""
+
+
+@router.get("/energy-sources/{source_id}/state", response_model=EnergyStateSnapshotSchema)
+async def get_energy_source_state(
+    source_id: EntityId,
+    config_service: Annotated[ConfigurationServiceInterface, Depends(get_config_service)],
+    adapter_service: Annotated[AdapterServiceInterface, Depends(get_adapter_service)],
+) -> EnergyStateSnapshotSchema:
+    """Read the current state of an energy source (production, consumption, battery, grid)
+    directly from its energy monitor, without involving miners or optimization units."""
+    try:
+        energy_source = config_service.get_energy_source(source_id)
+        if energy_source is None:
+            raise EnergySourceNotFoundError(f"Energy source with id {source_id} not found")
+
+        if not energy_source.energy_monitor_id:
+            raise EnergySourceConfigurationError(f"Energy source {energy_source.name} has no energy monitor")
+
+        energy_monitor = await adapter_service.get_energy_monitor(energy_source)
+        if energy_monitor is None:
+            raise EnergySourceStateUnavailableError(
+                f"The energy monitor of energy source {energy_source.name} is not available"
+            )
+
+        try:
+            snapshot = await energy_monitor.get_current_energy_state()
+        except Exception as e:
+            raise EnergySourceStateUnavailableError(
+                f"The energy monitor of energy source {energy_source.name} could not be read: {e}"
+            ) from e
+        if snapshot is None:
+            raise EnergySourceStateUnavailableError(
+                f"The energy monitor of energy source {energy_source.name} returned no readings"
+            )
+
+        return EnergyStateSnapshotSchema.from_model(snapshot)
+    except EnergySourceNotFoundError as e:
+        raise HTTPException(status_code=404, detail=str(e)) from e
+    except EnergySourceConfigurationError as e:
+        raise HTTPException(status_code=409, detail=str(e)) from e
+    except EnergySourceStateUnavailableError as e:
+        raise HTTPException(status_code=503, detail=str(e)) from e
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e)) from e
 

@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Live state of an energy source** (#72): new endpoint `GET /api/v1/energy-sources/{source_id}/state` reads production, consumption, battery and grid directly from the energy monitor of the source, without involving miners or optimization units. It answers 404 for an unknown source, 409 when the source has no energy monitor and 503 when the monitor cannot be read.
 - **System settings management** — timezone, location (latitude/longitude) and the optimization scheduler interval are now user-editable from the app instead of environment variables (#54):
   - `SystemConfiguration` value object and typed `ConfigurationService.get_system_configuration()` / `update_system_configuration()`, persisted through the existing settings store
   - REST endpoints `GET` / `PUT /api/v1/system/settings`
