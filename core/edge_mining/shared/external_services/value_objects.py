@@ -18,6 +18,23 @@ class ExternalServiceEntity(ValueObject):
     entity_id: str
     name: str
     unit: Optional[str] = None
+    # Integration that provides the entity (e.g. "forecast_solar"), when known.
+    integration: Optional[str] = None
+    # Key of the entity within its integration (e.g. "power_production_now"),
+    # stable across languages and renames.
+    key: Optional[str] = None
+    # Configured instance of the integration the entity belongs to.
+    config_entry_id: Optional[str] = None
+
+
+@dataclass(frozen=True)
+class ExternalServiceIntegrationEntry(ValueObject):
+    """Value Object for a configured instance of an integration in an External Service
+    (e.g. one Forecast.Solar plane in Home Assistant)."""
+
+    entry_id: str
+    integration: str
+    title: str
 
 
 @dataclass(frozen=True)

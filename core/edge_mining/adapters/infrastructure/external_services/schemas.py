@@ -321,11 +321,27 @@ class ExternalServiceEntitySchema(BaseModel):
     entity_id: str = Field(..., description="Identifier of the entity in the external service")
     name: str = Field(..., description="Human readable name of the entity")
     unit: Optional[str] = Field(default=None, description="Unit of measurement of the entity, if any")
+    integration: Optional[str] = Field(
+        default=None, description="Integration that provides the entity (e.g. forecast_solar), if known"
+    )
+    key: Optional[str] = Field(
+        default=None, description="Key of the entity within its integration (e.g. power_production_now), if known"
+    )
+    config_entry_id: Optional[str] = Field(
+        default=None, description="Configured instance of the integration the entity belongs to, if known"
+    )
 
     @classmethod
     def from_model(cls, entity: ExternalServiceEntity) -> "ExternalServiceEntitySchema":
         """Create schema from an ExternalServiceEntity value object."""
-        return cls(entity_id=entity.entity_id, name=entity.name, unit=entity.unit)
+        return cls(
+            entity_id=entity.entity_id,
+            name=entity.name,
+            unit=entity.unit,
+            integration=entity.integration,
+            key=entity.key,
+            config_entry_id=entity.config_entry_id,
+        )
 
 
 EXTERNAL_SERVICE_CONFIG_SCHEMA_MAP: Dict[

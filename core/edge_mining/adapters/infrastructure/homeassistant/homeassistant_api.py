@@ -1,8 +1,9 @@
 """
 The Home Assistant API Infrastructure External Service Adapter
 
-The REST API for Home Assistant has been superseded by the websocket API.
-I use it only for simplicity, in the future I plan to switch to websocket API
+States, services and history go through the REST API. The entity registry
+(which integration provides each entity) is only available through the
+WebSocket API, opened on demand for that.
 
 https://github.com/home-assistant/architecture/discussions/1074#discussioncomment-9196867
 
@@ -13,9 +14,10 @@ https://github.com/home-assistant/developers.home-assistant/pull/2150
 
 import asyncio
 import math  # For isnan
-from typing import List, Optional, Tuple
+import time
+from typing import Dict, List, Optional, Tuple
 
-from homeassistant_api import AsyncClient, AsyncDomain, AsyncEntity, History
+from homeassistant_api import AsyncClient, AsyncDomain, AsyncEntity, AsyncWebsocketClient, History
 from homeassistant_api.errors import (
     EndpointNotFoundError,
     HomeassistantAPIError,
@@ -43,10 +45,21 @@ from edge_mining.shared.external_services.exceptions import (
     ExternalServiceError,
 )
 from edge_mining.shared.external_services.ports import ExternalServicePort
-from edge_mining.shared.external_services.value_objects import ExternalServiceEntity
+from edge_mining.shared.external_services.value_objects import (
+    ExternalServiceEntity,
+    ExternalServiceIntegrationEntry,
+)
 from edge_mining.shared.interfaces.config import ExternalServiceConfig
 from edge_mining.shared.interfaces.factories import ExternalServiceFactory
 from edge_mining.shared.logging.port import LoggerPort
+
+
+# Entity registry reads over the WebSocket API.
+REGISTRY_TIMEOUT_SECONDS = 10.0
+REGISTRY_CACHE_SECONDS = 60.0
+
+# entity_id -> (integration, key, config_entry_id)
+RegistryIndex = Dict[str, Tuple[str, Optional[str], Optional[str]]]
 
 
 class ServiceHomeAssistantAPI(ExternalServicePort):
@@ -71,6 +84,9 @@ class ServiceHomeAssistantAPI(ExternalServicePort):
 
         self.client: Optional[AsyncClient] = None
         self._session: Optional[AsyncSession] = None
+
+        # Last entity registry read: (monotonic time, index, integration entries)
+        self._registry_cache: Optional[Tuple[float, RegistryIndex, List[ExternalServiceIntegrationEntry]]] = None
 
     async def connect(self) -> None:
         """Connect to the Home Assistant API."""
@@ -129,6 +145,7 @@ class ServiceHomeAssistantAPI(ExternalServicePort):
                 pass
         self._session = None
         self.client = None
+        self._registry_cache = None
 
     async def is_connected(self) -> bool:
         """Check if the external service is connected."""
@@ -159,15 +176,67 @@ class ServiceHomeAssistantAPI(ExternalServicePort):
                 self.logger.error(f"Failed to list Home Assistant entities: {e}")
             raise ExternalServiceError("Unable to retrieve the entities from Home Assistant.") from e
 
-        entities = [
-            ExternalServiceEntity(
-                entity_id=state.entity_id,
-                name=str(state.attributes.get("friendly_name") or state.entity_id),
-                unit=state.attributes.get("unit_of_measurement"),
+        registry, _ = await self._read_registry()
+
+        entities = []
+        for state in states:
+            integration, key, config_entry_id = registry.get(state.entity_id, (None, None, None))
+            entities.append(
+                ExternalServiceEntity(
+                    entity_id=state.entity_id,
+                    name=str(state.attributes.get("friendly_name") or state.entity_id),
+                    unit=state.attributes.get("unit_of_measurement"),
+                    integration=integration,
+                    key=key,
+                    config_entry_id=config_entry_id,
+                )
             )
-            for state in states
-        ]
         return sorted(entities, key=lambda entity: entity.entity_id)
+
+    async def list_integration_entries(self) -> List[ExternalServiceIntegrationEntry]:
+        """List the configured integration instances (config entries) of Home Assistant."""
+        if not self.client:
+            raise ExternalServiceError("Home Assistant is not connected.")
+
+        _, entries = await self._read_registry()
+        return entries
+
+    async def _read_registry(self) -> Tuple[RegistryIndex, List[ExternalServiceIntegrationEntry]]:
+        """Read the entity registry and the config entries over the WebSocket API.
+
+        The result is cached for a short time, since forms ask for it repeatedly.
+        When the WebSocket API cannot be used, nothing is known about the
+        integrations: empty results are returned and the caller carries on.
+        """
+        now = time.monotonic()
+        if self._registry_cache and now - self._registry_cache[0] < REGISTRY_CACHE_SECONDS:
+            return self._registry_cache[1], self._registry_cache[2]
+
+        try:
+            registry, entries = await asyncio.wait_for(self._fetch_registry(), timeout=REGISTRY_TIMEOUT_SECONDS)
+        except Exception as e:
+            if self.logger:
+                self.logger.warning(f"Home Assistant entity registry unavailable, integrations not detected: {e}")
+            registry, entries = {}, []
+
+        self._registry_cache = (now, registry, entries)
+        return registry, entries
+
+    async def _fetch_registry(self) -> Tuple[RegistryIndex, List[ExternalServiceIntegrationEntry]]:
+        """Open a WebSocket connection, read the registry and the config entries, close it."""
+        async with AsyncWebsocketClient(f"{self.api_url}/websocket", self.token) as ws:
+            registry_entries = await ws.list_entity_registry()
+            config_entries = await ws.get_config_entries()
+
+        registry: RegistryIndex = {
+            entry.entity_id: (entry.platform, entry.translation_key, entry.config_entry_id)
+            for entry in registry_entries
+        }
+        entries = [
+            ExternalServiceIntegrationEntry(entry_id=entry.entry_id, integration=entry.domain, title=entry.title)
+            for entry in config_entries
+        ]
+        return registry, entries
 
     async def get_entity_state(self, entity_id: Optional[str]) -> Tuple[Optional[str], Optional[str]]:
         """Safely retrieves the state and unit of an entity."""

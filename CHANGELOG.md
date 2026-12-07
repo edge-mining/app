@@ -19,6 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Forecast entities from Home Assistant integrations** (#70): the Home Assistant forecast provider can be filled in from the forecast integrations installed in Home Assistant, starting with Forecast.Solar.
+  - The Home Assistant service reads the entity registry and the config entries over the WebSocket API, opened only on demand and cached for a minute. If the WebSocket API is unavailable nothing is detected and everything else works as before.
+  - The external service entities endpoint now reports, when known, the integration of each entity, its key within the integration and its config entry.
+  - New endpoint `GET /api/v1/forecast-providers/types/{adapter_type}/suggested-configs?external_service_id=...`: one ready-made configuration per Forecast.Solar plane, with the entity of each forecast field matched by its integration key (so renamed or translated entity ids still match) and the unit of measure taken from the entity.
 - **Home Assistant entity autocomplete**: entity fields in the configuration forms now suggest the entities available in the linked Home Assistant service, searchable by friendly name or entity ID. Choosing an entity also sets the paired unit of measure when supported, and manual entry is still possible. Backed by the new `GET /external-services/{service_id}/entities` endpoint (#58).
 - **System settings management** — timezone, location (latitude/longitude) and the optimization scheduler interval are now user-editable from the app instead of environment variables (#54):
   - `SystemConfiguration` value object and typed `ConfigurationService.get_system_configuration()` / `update_system_configuration()`, persisted through the existing settings store
