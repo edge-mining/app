@@ -43,6 +43,7 @@ from edge_mining.shared.external_services.exceptions import (
     ExternalServiceError,
 )
 from edge_mining.shared.external_services.ports import ExternalServicePort
+from edge_mining.shared.external_services.value_objects import ExternalServiceEntity
 from edge_mining.shared.interfaces.config import ExternalServiceConfig
 from edge_mining.shared.interfaces.factories import ExternalServiceFactory
 from edge_mining.shared.logging.port import LoggerPort
@@ -145,6 +146,28 @@ class ServiceHomeAssistantAPI(ExternalServicePort):
             if self.logger:
                 self.logger.error(f"Home Assistant API connection check failed: {e}")
             return False
+
+    async def list_entities(self) -> List[ExternalServiceEntity]:
+        """List all the entities available in Home Assistant, sorted by entity ID."""
+        if not self.client:
+            raise ExternalServiceError("Home Assistant is not connected.")
+
+        try:
+            states = await self.client.get_states()
+        except Exception as e:
+            if self.logger:
+                self.logger.error(f"Failed to list Home Assistant entities: {e}")
+            raise ExternalServiceError("Unable to retrieve the entities from Home Assistant.") from e
+
+        entities = [
+            ExternalServiceEntity(
+                entity_id=state.entity_id,
+                name=str(state.attributes.get("friendly_name") or state.entity_id),
+                unit=state.attributes.get("unit_of_measurement"),
+            )
+            for state in states
+        ]
+        return sorted(entities, key=lambda entity: entity.entity_id)
 
     async def get_entity_state(self, entity_id: Optional[str]) -> Tuple[Optional[str], Optional[str]]:
         """Safely retrieves the state and unit of an entity."""

@@ -493,6 +493,7 @@ function handleSave() {
                   :adapter-type="historyAdapterType"
                   config-endpoint="energy-load-history-providers"
                   :sensor-prefix="historyAdapterType === 'home_assistant_api'"
+                  :external-service-id="historyRequiresExternalService ? historyExternalServiceId : undefined"
                 />
               </div>
             </div>
