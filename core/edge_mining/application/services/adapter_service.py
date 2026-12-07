@@ -51,6 +51,7 @@ from edge_mining.adapters.infrastructure.rule_engine.factory import RuleEngineFa
 from edge_mining.application.events.common import ConfigurationUpdatedEventType
 from edge_mining.application.events.configuration_events import ConfigurationUpdatedEvent
 from edge_mining.application.interfaces import AdapterServiceInterface, EventBusInterface
+from edge_mining.application.services.miner_feature_fallback import FeatureCandidate, build_fallback_port
 from edge_mining.domain.climate.common import ClimateMonitorAdapter
 from edge_mining.domain.climate.entities import ClimateMonitor, ClimateZone
 from edge_mining.domain.climate.ports import ClimateMonitorPort, ClimateMonitorRepository
@@ -767,41 +768,48 @@ class AdapterService(AdapterServiceInterface):
         return changed
 
     async def get_miner_feature_port(self, miner: Miner, feature_type: MinerFeatureType) -> Optional[MinerFeaturePort]:
-        """Get the adapter implementing the highest-priority active feature for a miner.
+        """Get the port providing a feature of a miner.
 
-        Resolves the active MinerFeature for the given feature_type, retrieves
-        the associated controller adapter, and verifies it supports the feature.
-        If the feature is not found, triggers a one-time reconciliation to catch
-        features added or removed by code changes.
+        Resolves the enabled MinerFeatures of the given feature_type, highest
+        priority first, and the adapters of their controllers, keeping those
+        that actually support the feature. If the feature is not found, triggers
+        a one-time reconciliation to catch features added or removed by code
+        changes.
+
+        With a single controller its adapter is returned as is. With several,
+        the returned port calls them in priority order and falls back to the
+        next one when a controller raises an error or gives no answer.
         """
-        active_feature = miner.get_active_feature(feature_type)
+        enabled_features = miner.get_enabled_features(feature_type)
 
         # Lazy reconciliation: if feature not found, sync and retry once
-        if not active_feature:
+        if not enabled_features:
             reconciled = await self.sync_miner_features(miner)
             if reconciled:
-                active_feature = miner.get_active_feature(feature_type)
+                enabled_features = miner.get_enabled_features(feature_type)
 
-        if not active_feature:
+        if not enabled_features:
             if self.logger:
                 self.logger.debug(f"No active feature of type {feature_type.value} for miner {miner.name}.")
             return None
 
-        adapter = await self.get_miner_controller_adapter(miner, active_feature.controller_id)
-        if not adapter:
-            return None
+        candidates: List[FeatureCandidate] = []
+        for feature in enabled_features:
+            adapter = await self.get_miner_controller_adapter(miner, feature.controller_id)
+            if not adapter:
+                continue
 
-        # Verify the adapter actually supports the requested feature type
-        supported = adapter.__class__.get_supported_features()
-        if feature_type not in supported:
-            if self.logger:
-                self.logger.error(
-                    f"Adapter for controller {active_feature.controller_id} "
-                    f"does not support feature {feature_type.value}."
-                )
-            return None
+            # Verify the adapter actually supports the requested feature type
+            if feature_type not in adapter.__class__.get_supported_features():
+                if self.logger:
+                    self.logger.error(
+                        f"Adapter for controller {feature.controller_id} does not support feature {feature_type.value}."
+                    )
+                continue
 
-        return adapter
+            candidates.append(FeatureCandidate(controller_id=feature.controller_id, adapter=adapter))
+
+        return build_fallback_port(feature_type, candidates, miner.name, self.logger)
 
     async def get_all_notifiers(self) -> List[NotificationPort]:
         """Get all notifier adapter instances"""

@@ -9,11 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Max hashrate detection** (#74): reading the limits of a miner now asks the controller that provides the max hashrate detection feature, instead of the one providing hashrate monitoring.
 - **Home load history timezone handling**: the optimization loop built its 24h look-back window with a naive `datetime.now()`, clashing with the timezone-aware (UTC) timestamps returned by Home Assistant and the persistence layer and raising "can't compare offset-naive and offset-aware datetimes". The look-back window, the merged-consumption timestamp and the history purge cut-off now use UTC-aware timestamps consistently (`optimization_service.py`, `home_load_history_service.py`).
 - Unified the dashboard background color with the rest of the interface: the main content area now uses the same grey (`base-100`) as the sidebar, cards, top bar, and bottom bar instead of a lighter `base-200`, reinforcing the flat visual style (#32).
 
 ### Added
 
+- **Fallback between miner controllers** (#74): when several enabled controllers provide the same miner feature, they are now tried in priority order. If the controller with the highest priority raises an error or gives no answer (no value, unknown status, empty list, or a control action reporting failure), the next one is used. With a single controller nothing changes; when every controller fails, the answer or the error of the first one is returned as before. A warning is logged when a fallback controller answers.
 - **System settings management** — timezone, location (latitude/longitude) and the optimization scheduler interval are now user-editable from the app instead of environment variables (#54):
   - `SystemConfiguration` value object and typed `ConfigurationService.get_system_configuration()` / `update_system_configuration()`, persisted through the existing settings store
   - REST endpoints `GET` / `PUT /api/v1/system/settings`
