@@ -220,6 +220,22 @@ class MinerActionServiceInterface(ABC):
         """Stop a specific miner."""
 
     @abstractmethod
+    async def pause_mining(self, miner_id: EntityId, notifiers: List[NotificationPort]) -> bool:
+        """Pause mining on a specific miner, leaving it powered."""
+
+    @abstractmethod
+    async def resume_mining(self, miner_id: EntityId, notifiers: List[NotificationPort]) -> bool:
+        """Resume mining on a specific miner."""
+
+    @abstractmethod
+    async def power_on_miner(self, miner_id: EntityId, notifiers: List[NotificationPort]) -> bool:
+        """Power on a specific miner."""
+
+    @abstractmethod
+    async def power_off_miner(self, miner_id: EntityId, notifiers: List[NotificationPort]) -> bool:
+        """Power off a specific miner."""
+
+    @abstractmethod
     async def get_miner_consumption(self, miner_id: EntityId) -> Optional[Watts]:
         """Gets the current power consumption of the specified miner."""
 

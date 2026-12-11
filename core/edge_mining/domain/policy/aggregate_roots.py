@@ -53,6 +53,7 @@ class OptimizationPolicy(AggregateRoot):
         # Load rules into the rule engine based on miner status
         if decisional_context.miner_state.status in [
             MinerStatus.OFF,
+            MinerStatus.PAUSED,
             MinerStatus.ERROR,
             MinerStatus.UNKNOWN,
         ]:

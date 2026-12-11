@@ -37,6 +37,22 @@ export const useMinerStore = defineStore("miner", () => {
     return service.stopMiner(minerId);
   }
 
+  function pauseMining(minerId: string) {
+    return service.pauseMining(minerId);
+  }
+
+  function resumeMining(minerId: string) {
+    return service.resumeMining(minerId);
+  }
+
+  function powerOnMiner(minerId: string) {
+    return service.powerOnMiner(minerId);
+  }
+
+  function powerOffMiner(minerId: string) {
+    return service.powerOffMiner(minerId);
+  }
+
   function activateMiner(minerId: string) {
     return service.activateMiner(minerId);
   }
@@ -90,6 +106,10 @@ export const useMinerStore = defineStore("miner", () => {
     deleteMiner,
     startMiner,
     stopMiner,
+    pauseMining,
+    resumeMining,
+    powerOnMiner,
+    powerOffMiner,
     activateMiner,
     deactivateMiner,
     getMinerStatus,

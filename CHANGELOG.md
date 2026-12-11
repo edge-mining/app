@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Separate power and mining status** (#78): the miner status no longer comes from a single feature shared by the firmware and the smart plug.
+  - `status_monitoring` is replaced by `power_status_monitoring` (on / off, from a smart plug) and `mining_status_monitoring` (mining / paused, from the miner firmware).
+  - The miner state snapshot now reports `power_status` and `mining_status`, also available as `miner_state.power_status` and `miner_state.mining_status` in rule conditions. The overall `status` is derived from them: off when the plug is off (the firmware is not even asked), on when mining, the new `paused` state when powered but not mining, unknown otherwise. A plug alone still reports on when powered.
+  - New endpoints `POST /api/v1/miners/{miner_id}/mining/pause`, `/mining/resume`, `/power/on` and `/power/off`. The miner card shows the two statuses and offers pause and power buttons when the miner has mining control or power control.
+  - Existing `status_monitoring` features are removed at startup by the unknown feature cleanup, and the new features are added back from the controllers by the feature reconciliation, enabled with default priority: priorities set on the old feature must be set again.
 - **Forecast entities from Home Assistant integrations** (#70): the Home Assistant forecast provider can be filled in from the forecast integrations installed in Home Assistant, starting with Forecast.Solar.
   - The Home Assistant service reads the entity registry and the config entries over the WebSocket API, opened only on demand and cached for a minute. If the WebSocket API is unavailable nothing is detected and everything else works as before.
   - The external service entities endpoint now reports, when known, the integration of each entity, its key within the integration and its config entry.
@@ -19,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Start and stop of a miner** (#78): start powers the miner on when the plug is off, otherwise resumes mining through the firmware; stop pauses mining through the firmware when possible, leaving the miner powered, otherwise powers it off, and does nothing when the plug is already off. The optimizer powers a miner on before starting it when its plug is off, and can now drive a miner with power control only. Start rules are also evaluated when the miner is paused.
 - **Home Assistant client upgraded to `homeassistant_api` 6.2.0**, which also provides the WebSocket API (entity registry, config entries) for future features. The Home Assistant service now uses the library's `AsyncClient` and owns its HTTP session, closing it on disconnect and after a failed connection. `aiohttp`, used directly by the pool performance trackers, is now declared as a dependency instead of being installed only as a dependency of the old library (#68).
 
 ### Fixed

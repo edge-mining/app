@@ -126,6 +126,8 @@ def handle_add_optimization_policy(configuration_service: ConfigurationServiceIn
             click.style(f"{RuleType.START.name}", fg="green")
             + " rules are evaluated when the miner is in "
             + click.style(f"{MinerStatus.OFF.name}", fg="red")
+            + " or "
+            + click.style(f"{MinerStatus.PAUSED.name}", fg="yellow")
             + " status"
         )
         click.echo(

@@ -10,6 +10,7 @@ import {
   PhPower,
   PhCpu,
   PhCircleNotch,
+  PhPause,
   PhWarningCircle,
   PhQuestion,
 } from "@phosphor-icons/vue";
@@ -33,6 +34,7 @@ const statusFilters = [
   { value: "off" as MinerStatus, label: "Off", icon: PhPower },
   { value: "starting" as MinerStatus, label: "Starting", icon: PhCircleNotch },
   { value: "stopping" as MinerStatus, label: "Stopping", icon: PhCircleNotch },
+  { value: "paused" as MinerStatus, label: "Paused", icon: PhPause },
   { value: "error" as MinerStatus, label: "Error", icon: PhWarningCircle },
   { value: "unknown" as MinerStatus, label: "Unknown", icon: PhQuestion },
 ];
@@ -244,8 +246,16 @@ function handleStart(miner: Miner) {
   });
 }
 
-function handleStop(miner: Miner) {
-  minerStore.stopMiner(miner.id!.toString()).then(() => {
+function handlePause(miner: Miner) {
+  minerStore.pauseMining(miner.id!.toString()).then(() => {
+    minerStore.loadMiners();
+  });
+}
+
+function handlePower(miner: Miner, on: boolean) {
+  const minerId = miner.id!.toString();
+  const action = on ? minerStore.powerOnMiner(minerId) : minerStore.powerOffMiner(minerId);
+  action.then(() => {
     minerStore.loadMiners();
   });
 }
@@ -366,7 +376,8 @@ function getFilterCount(filter: string): number {
             @edit="handleEdit"
             @delete="handleDelete"
             @start="handleStart"
-            @stop="handleStop"
+            @pause="handlePause"
+            @power="handlePower"
             @activate="handleActivate"
             @deactivate="handleDeactivate"
             @refresh="handleRefresh"

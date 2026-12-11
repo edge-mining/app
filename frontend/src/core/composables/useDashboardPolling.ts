@@ -62,10 +62,14 @@ export function useDashboardPolling(intervalMs = 5000) {
             minerName: miner.name,
             action: "on",
           });
-        } else if (currentStatus === "off" && prevStatus !== "off") {
+        } else if (
+          (currentStatus === "off" || currentStatus === "paused") &&
+          prevStatus !== "off" &&
+          prevStatus !== "paused"
+        ) {
           dashboardStore.addEvent({
             type: "miner_stop",
-            message: `${miner.name} stopped`,
+            message: currentStatus === "paused" ? `${miner.name} paused` : `${miner.name} stopped`,
             timestamp: new Date(),
           });
           dashboardStore.addMinerOnOffEvent({

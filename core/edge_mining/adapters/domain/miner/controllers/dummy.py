@@ -4,7 +4,7 @@ import random
 from typing import List, Optional
 
 from edge_mining.domain.common import Watts
-from edge_mining.domain.miner.common import MinerStatus
+from edge_mining.domain.miner.common import MinerStatus, MiningStatus, PowerStatus
 from edge_mining.domain.miner.ports import (
     DeviceInfoPort,
     ExternalFanControlPort,
@@ -15,11 +15,12 @@ from edge_mining.domain.miner.ports import (
     InternalFanControlPort,
     InternalFanSpeedMonitorPort,
     MiningControlPort,
+    MiningStatusMonitorPort,
     OperationalMonitorPort,
     OutletTemperatureMonitorPort,
     PowerControlPort,
     PowerMonitorPort,
-    StatusMonitorPort,
+    PowerStatusMonitorPort,
 )
 from edge_mining.domain.miner.value_objects import (
     FanSpeed,
@@ -36,7 +37,8 @@ from edge_mining.shared.logging.port import LoggerPort
 class DummyMinerController(
     HashrateMonitorPort,
     PowerMonitorPort,
-    StatusMonitorPort,
+    MiningStatusMonitorPort,
+    PowerStatusMonitorPort,
     HashboardMonitorPort,
     InletTemperatureMonitorPort,
     OutletTemperatureMonitorPort,
@@ -51,7 +53,7 @@ class DummyMinerController(
 ):
     """Simulates miner control without real hardware.
 
-    Implements all 16 feature ports for testing and development.
+    Implements the monitoring, control and device info ports for testing and development.
     """
 
     def __init__(
@@ -62,6 +64,8 @@ class DummyMinerController(
         logger: Optional[LoggerPort] = None,
     ):
         self._status = initial_status
+        # The simulated plug: off only when the miner starts off.
+        self._powered = initial_status != MinerStatus.OFF
         self._power_max = power_max or Watts(3200.0)
         self._hashrate_max = hashrate_max or HashRate(90, "TH/s")
         self.logger = logger
@@ -102,9 +106,13 @@ class DummyMinerController(
     # --- MiningControlPort ---
 
     async def start_mining(self) -> bool:
-        """Start the miner."""
+        """Resume mining. Fails when the miner is not powered."""
         if self.logger:
             self.logger.debug(f"DummyController: Received START (current: {self._status.name})")
+        if not self._powered:
+            if self.logger:
+                self.logger.debug("DummyController: Cannot start mining, the miner is not powered")
+            return False
         if self._status != MinerStatus.ON:
             self._status = MinerStatus.STARTING
             if self.logger:
@@ -112,41 +120,63 @@ class DummyMinerController(
         return True
 
     async def stop_mining(self) -> bool:
-        """Stop the miner."""
+        """Pause mining, leaving the miner powered. Fails when the miner is not powered."""
         if self.logger:
             self.logger.debug(f"DummyController: Received STOP (current: {self._status.name})")
-        if self._status == MinerStatus.ON:
+        if not self._powered:
+            if self.logger:
+                self.logger.debug("DummyController: Cannot stop mining, the miner is not powered")
+            return False
+        if self._status in (MinerStatus.ON, MinerStatus.STARTING):
             self._status = MinerStatus.STOPPING
             if self.logger:
                 self.logger.debug("DummyController: Setting status to STOPPING")
         return True
 
-    # --- StatusMonitorPort ---
-
-    async def get_status(self) -> MinerStatus:
-        """Get the status of the miner."""
+    def _advance(self) -> None:
+        """Simulate the end of a STARTING or STOPPING transition."""
         if self._status == MinerStatus.STARTING:
             if random.random() < 0.8:
                 if self.logger:
                     self.logger.debug("DummyController: Simulating finished starting -> ON")
                 self._status = MinerStatus.ON
-            else:
-                if self.logger:
-                    self.logger.debug("DummyController: Simulating still STARTING")
+            elif self.logger:
+                self.logger.debug("DummyController: Simulating still STARTING")
 
         elif self._status == MinerStatus.STOPPING:
             if random.random() < 0.9:
                 if self.logger:
-                    self.logger.debug("DummyController: Simulating finished stopping -> OFF")
-                self._status = MinerStatus.OFF
-            else:
-                if self.logger:
-                    self.logger.debug("DummyController: Simulating still STOPPING")
+                    self.logger.debug("DummyController: Simulating finished stopping -> PAUSED")
+                self._status = MinerStatus.PAUSED
+            elif self.logger:
+                self.logger.debug("DummyController: Simulating still STOPPING")
 
-        status = self._status
+    # --- PowerStatusMonitorPort ---
+
+    async def get_power_status(self) -> PowerStatus:
+        """Get whether the simulated plug is on."""
+        power_status = PowerStatus.ON if self._powered else PowerStatus.OFF
         if self.logger:
-            self.logger.debug(f"DummyController: Reporting status {status.name}")
-        return status
+            self.logger.debug(f"DummyController: Reporting power status {power_status.name}")
+        return power_status
+
+    # --- MiningStatusMonitorPort ---
+
+    async def get_mining_status(self) -> MiningStatus:
+        """Get whether the simulated firmware is hashing."""
+        self._advance()
+        if not self._powered:
+            # The firmware cannot answer when the miner has no power.
+            mining_status = MiningStatus.UNKNOWN
+        elif self._status in (MinerStatus.ON, MinerStatus.STOPPING):
+            mining_status = MiningStatus.MINING
+        elif self._status in (MinerStatus.STARTING, MinerStatus.PAUSED, MinerStatus.OFF):
+            mining_status = MiningStatus.PAUSED
+        else:
+            mining_status = MiningStatus.UNKNOWN
+        if self.logger:
+            self.logger.debug(f"DummyController: Reporting mining status {mining_status.name}")
+        return mining_status
 
     async def get_blocks_found(self) -> Optional[int]:
         """Gets the total number of blocks found."""
@@ -302,7 +332,9 @@ class DummyMinerController(
         """Simulate hard power on."""
         if self.logger:
             self.logger.debug(f"DummyController: Received POWER ON (current: {self._status.name})")
-        if self._status in (MinerStatus.OFF, MinerStatus.UNKNOWN):
+        if not self._powered:
+            # The simulated firmware starts mining once it has booted.
+            self._powered = True
             self._status = MinerStatus.STARTING
         return True
 
@@ -310,6 +342,7 @@ class DummyMinerController(
         """Simulate hard power off."""
         if self.logger:
             self.logger.debug(f"DummyController: Received POWER OFF (current: {self._status.name})")
+        self._powered = False
         self._status = MinerStatus.OFF
         return True
 

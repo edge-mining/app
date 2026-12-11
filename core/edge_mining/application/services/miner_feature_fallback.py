@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from typing import Any, Callable, Dict, List, Optional, Type
 
 from edge_mining.domain.common import EntityId
-from edge_mining.domain.miner.common import MinerFeatureType, MinerStatus
+from edge_mining.domain.miner.common import MinerFeatureType, MinerStatus, MiningStatus, PowerStatus
 from edge_mining.domain.miner.ports import MinerFeaturePort
 from edge_mining.shared.logging.port import LoggerPort
 
@@ -27,13 +27,17 @@ class FeatureCandidate:
 def is_no_answer(result: Any) -> bool:
     """Whether the result of a feature call means the controller gave no answer.
 
-    No value, an unknown status, an empty list, or a control action reporting
+    No value, an unknown status (overall, power or mining), an empty list, or a control action reporting
     failure (False).
     """
     if result is None or result is False:
         return True
     if isinstance(result, MinerStatus):
         return result == MinerStatus.UNKNOWN
+    if isinstance(result, PowerStatus):
+        return result == PowerStatus.UNKNOWN
+    if isinstance(result, MiningStatus):
+        return result == MiningStatus.UNKNOWN
     if isinstance(result, (list, tuple)):
         return len(result) == 0
     return False

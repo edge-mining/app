@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 from typing import List, Optional
 
 from edge_mining.domain.common import EntityId, ValueObject, Watts
-from edge_mining.domain.miner.common import MinerFeatureType, MinerStatus
+from edge_mining.domain.miner.common import MinerFeatureType, MinerStatus, MiningStatus, PowerStatus
 
 
 @dataclass(frozen=True)
@@ -114,6 +114,8 @@ class MinerStateSnapshot(ValueObject):
     """
 
     status: MinerStatus = MinerStatus.UNKNOWN
+    power_status: PowerStatus = PowerStatus.UNKNOWN
+    mining_status: MiningStatus = MiningStatus.UNKNOWN
     hash_rate: Optional[HashRate] = None
     power_consumption: Optional[Watts] = None
     inlet_temperature: Optional[Temperature] = None

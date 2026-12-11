@@ -36,8 +36,9 @@ from edge_mining.domain.home_load.value_objects import (
     LoadDeviceConsumption,
     LoadEnergyConsumption,
 )
+from edge_mining.application.services.miner_status_reader import MinerStatusReading, read_miner_status
 from edge_mining.domain.miner.aggregate_roots import Miner
-from edge_mining.domain.miner.common import MinerFeatureType, MinerStatus
+from edge_mining.domain.miner.common import MinerFeatureType, MinerStatus, PowerStatus
 from edge_mining.domain.miner.events import MinerStateChangedEvent
 from edge_mining.domain.miner.exceptions import MinerError
 from edge_mining.domain.miner.ports import (
@@ -50,7 +51,6 @@ from edge_mining.domain.miner.ports import (
     OperationalMonitorPort,
     PowerControlPort,
     PowerMonitorPort,
-    StatusMonitorPort,
 )
 from edge_mining.domain.miner.value_objects import MinerStateSnapshot
 from edge_mining.domain.notification.ports import NotificationPort
@@ -543,15 +543,13 @@ class OptimizationService(OptimizationServiceInterface):
                     continue  # Try next miner if available
 
                 # --- Query current state via feature ports ---
-                status_port = await self.adapter_service.get_miner_feature_port(
-                    miner, MinerFeatureType.STATUS_MONITORING
-                )
-                if not status_port or not isinstance(status_port, StatusMonitorPort):
+                reading = await read_miner_status(self.adapter_service, miner, self.logger)
+                if not reading.available:
                     if self.logger:
                         self.logger.error(f"No status monitor port for miner {miner_id}. Skipping.")
                     continue
 
-                current_status = await status_port.get_status()
+                current_status = reading.status
 
                 operational_port = await self.adapter_service.get_miner_feature_port(
                     miner, MinerFeatureType.OPERATIONAL_MONITORING
@@ -591,6 +589,8 @@ class OptimizationService(OptimizationServiceInterface):
                 # Build the miner state snapshot
                 miner_state = MinerStateSnapshot(
                     status=current_status,
+                    power_status=reading.power_status,
+                    mining_status=reading.mining_status,
                     hash_rate=current_hashrate,
                     power_consumption=current_power,
                     hashboards=current_hashboards,
@@ -1033,8 +1033,8 @@ class OptimizationService(OptimizationServiceInterface):
             return
 
         # --- Miner Controller (via feature ports) ---
-        status_port = await self.adapter_service.get_miner_feature_port(miner, MinerFeatureType.STATUS_MONITORING)
-        if not status_port or not isinstance(status_port, StatusMonitorPort):
+        reading = await read_miner_status(self.adapter_service, miner, self.logger)
+        if not reading.available:
             if self.logger:
                 self.logger.error(f"No status monitor available for miner {miner_id}. Cannot control miner.")
             await self._notify_unit(
@@ -1044,7 +1044,11 @@ class OptimizationService(OptimizationServiceInterface):
             )
             return
 
+        # Mining control first; a miner with power control only is switched on and off.
         mining_port = await self.adapter_service.get_miner_feature_port(miner, MinerFeatureType.MINING_CONTROL)
+        power_ctrl_port = await self.adapter_service.get_miner_feature_port(miner, MinerFeatureType.POWER_CONTROL)
+        if not mining_port:
+            mining_port = power_ctrl_port
 
         if not mining_port:
             if self.logger:
@@ -1063,7 +1067,7 @@ class OptimizationService(OptimizationServiceInterface):
         # Get current status and make decision
         try:
             # Query current state via feature ports
-            current_status = await status_port.get_status()
+            current_status = reading.status
 
             operational_port = await self.adapter_service.get_miner_feature_port(
                 miner, MinerFeatureType.OPERATIONAL_MONITORING
@@ -1089,6 +1093,8 @@ class OptimizationService(OptimizationServiceInterface):
             # Build the miner state snapshot
             miner_state = MinerStateSnapshot(
                 status=current_status,
+                power_status=reading.power_status,
+                mining_status=reading.mining_status,
                 hash_rate=current_hashrate,
                 power_consumption=current_power,
                 blocks_found=blocks_found,
@@ -1155,10 +1161,10 @@ class OptimizationService(OptimizationServiceInterface):
 
             await self._execute_miner_decision(
                 mining_port,
-                status_port,
-                miner_id,
+                power_ctrl_port,
+                miner,
                 decision,
-                current_status,
+                reading,
                 notifiers,
                 optimization_unit.name,
             )
@@ -1189,13 +1195,15 @@ class OptimizationService(OptimizationServiceInterface):
     async def _execute_miner_decision(
         self,
         mining_port: MinerFeaturePort,
-        status_port: StatusMonitorPort,
-        miner_id: EntityId,
+        power_ctrl_port: Optional[MinerFeaturePort],
+        miner: Miner,
         decision: MiningDecision,
-        current_status: MinerStatus,
+        reading: MinerStatusReading,
         notifiers: List[NotificationPort],
         unit_name: str,
     ):
+        miner_id = miner.id
+        current_status = reading.status
         action_taken = False
         success = False
         message_suffix = f" (Optimization Unit: {unit_name})"
@@ -1203,7 +1211,10 @@ class OptimizationService(OptimizationServiceInterface):
         if decision == MiningDecision.START_MINING and current_status != MinerStatus.ON:
             if self.logger:
                 self.logger.info(f"Executing START for miner {miner_id} via {type(mining_port).__name__}")
-            if isinstance(mining_port, MiningControlPort):
+            if isinstance(power_ctrl_port, PowerControlPort) and reading.power == PowerStatus.OFF:
+                # The firmware cannot answer without power: switch the miner on first.
+                success = await power_ctrl_port.power_on()
+            elif isinstance(mining_port, MiningControlPort):
                 success = await mining_port.start_mining()
             elif isinstance(mining_port, PowerControlPort):
                 success = await mining_port.power_on()
@@ -1250,17 +1261,15 @@ class OptimizationService(OptimizationServiceInterface):
                         f"failed using controller {type(mining_port).__name__}."
                     )
             else:
-                miner = self.miner_repo.get_by_id(miner_id)
-
                 # Get new miner state to publish in the event
-                new_status = await status_port.get_status()
+                new_status = (await read_miner_status(self.adapter_service, miner, self.logger)).status
 
                 # Publish miner state changed event
                 if self._event_bus:
                     await self._event_bus.publish(
                         MinerStateChangedEvent(
                             miner_id=miner_id,
-                            miner_name=miner.name if miner else "",
+                            miner_name=miner.name,
                             old_status=current_status,
                             new_status=new_status,
                         )
