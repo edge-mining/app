@@ -15,11 +15,11 @@ const router = useRouter();
 const HA_ADAPTER_PREFIX = "home_assistant";
 
 const badgeClass: Record<IndicatorStatus, string> = {
-  connected: "border-success text-success bg-success/10",
-  disconnected: "border-error text-error bg-error/10",
-  unauthorized: "border-warning text-warning bg-warning/10",
-  not_configured: "border-error text-error bg-error/10",
-  unknown: "border-error text-error bg-error/10",
+  connected: "status-badge-success",
+  disconnected: "status-badge-error",
+  unauthorized: "status-badge-warning",
+  not_configured: "status-badge-error",
+  unknown: "status-badge-error",
 };
 
 const statusClass: Record<IndicatorStatus, string> = {
@@ -162,8 +162,8 @@ onBeforeUnmount(() => {
     <span
       v-for="status in otherStatuses"
       :key="status.name"
-      class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded border text-xs"
-      :class="badgeClass[status.status] ?? 'border-base-300 text-base-300'"
+      class="status-badge"
+      :class="badgeClass[status.status] ?? 'status-badge-neutral'"
       :title="status.error_message ?? status.status"
     >
       <div class="inline-grid *:[grid-area:1/1]">
@@ -177,7 +177,7 @@ onBeforeUnmount(() => {
     <button
       ref="triggerRef"
       type="button"
-      class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded border text-xs cursor-pointer"
+      class="status-badge cursor-pointer"
       :class="badgeClass[haIndicator.status]"
       :title="`Home Assistant: ${statusLabel[haIndicator.status]}`"
       @click="togglePopover"
@@ -191,7 +191,7 @@ onBeforeUnmount(() => {
     </button>
 
     <span
-      class="inline-flex items-center px-2 py-0.5 rounded border border-primary/40 text-primary/70 bg-primary/10 text-xs"
+      class="status-badge border-primary/40 text-primary/70 bg-primary/10"
     >
       <template v-if="appStore.versionLoading">...</template>
       <template v-else-if="appStore.version">v{{ appStore.version }}</template>

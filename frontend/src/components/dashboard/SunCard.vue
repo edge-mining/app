@@ -73,7 +73,7 @@ const sunArcProgress = computed(() => {
         Sun
       </h2>
     </div>
-    <div v-if="sunInfo" class="relative rounded-xl overflow-hidden border border-base-300/20 backdrop-blur-sm p-5 bg-base-100/30">
+    <div v-if="sunInfo" class="relative rounded-xl overflow-hidden border border-base-300/50 p-5 bg-base-200">
       <!-- Sun position arc -->
       <div class="flex flex-col items-center gap-4">
         <!-- Visual sun position indicator -->
@@ -174,7 +174,7 @@ const sunArcProgress = computed(() => {
         </div>
       </div>
     </div>
-    <div v-else class="rounded-xl border border-base-300/20 bg-base-100/30 backdrop-blur-sm p-4 flex flex-col items-center justify-center py-6 text-center">
+    <div v-else class="rounded-xl border border-base-300/50 bg-base-200 p-4 flex flex-col items-center justify-center py-6 text-center">
       <PhSunHorizon :size="28" class="text-base-content/15 mb-2" />
       <span class="text-sm text-base-content/30">No sun data</span>
     </div>

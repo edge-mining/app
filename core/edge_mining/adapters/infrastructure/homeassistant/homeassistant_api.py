@@ -1,8 +1,9 @@
 """
 The Home Assistant API Infrastructure External Service Adapter
 
-The REST API for Home Assistant has been superseded by the websocket API.
-I use it only for simplicity, in the future I plan to switch to websocket API
+States, services and history go through the REST API. The entity registry
+(which integration provides each entity) is only available through the
+WebSocket API, opened on demand for that.
 
 https://github.com/home-assistant/architecture/discussions/1074#discussioncomment-9196867
 
@@ -13,10 +14,10 @@ https://github.com/home-assistant/developers.home-assistant/pull/2150
 
 import asyncio
 import math  # For isnan
-from typing import List, Optional, Tuple
+import time
+from typing import Dict, List, Optional, Tuple
 
-import aiohttp
-from homeassistant_api import Client, Domain, Entity, History
+from homeassistant_api import AsyncClient, AsyncDomain, AsyncEntity, AsyncWebsocketClient, History
 from homeassistant_api.errors import (
     EndpointNotFoundError,
     HomeassistantAPIError,
@@ -24,6 +25,8 @@ from homeassistant_api.errors import (
     RequestTimeoutError,
     UnauthorizedError,
 )
+from niquests import AsyncSession
+from niquests.exceptions import RequestException as TransportError
 
 from edge_mining.adapters.infrastructure.homeassistant.models import EntityHistory, HistoryDataPoint
 from edge_mining.adapters.infrastructure.homeassistant.utils import (
@@ -42,9 +45,21 @@ from edge_mining.shared.external_services.exceptions import (
     ExternalServiceError,
 )
 from edge_mining.shared.external_services.ports import ExternalServicePort
+from edge_mining.shared.external_services.value_objects import (
+    ExternalServiceEntity,
+    ExternalServiceIntegrationEntry,
+)
 from edge_mining.shared.interfaces.config import ExternalServiceConfig
 from edge_mining.shared.interfaces.factories import ExternalServiceFactory
 from edge_mining.shared.logging.port import LoggerPort
+
+
+# Entity registry reads over the WebSocket API.
+REGISTRY_TIMEOUT_SECONDS = 10.0
+REGISTRY_CACHE_SECONDS = 60.0
+
+# entity_id -> (integration, key, config_entry_id)
+RegistryIndex = Dict[str, Tuple[str, Optional[str], Optional[str]]]
 
 
 class ServiceHomeAssistantAPI(ExternalServicePort):
@@ -67,7 +82,11 @@ class ServiceHomeAssistantAPI(ExternalServicePort):
         self.api_url = f"{api_url}/api"
         self.token = token
 
-        self.client: Optional[Client] = None
+        self.client: Optional[AsyncClient] = None
+        self._session: Optional[AsyncSession] = None
+
+        # Last entity registry read: (monotonic time, index, integration entries)
+        self._registry_cache: Optional[Tuple[float, RegistryIndex, List[ExternalServiceIntegrationEntry]]] = None
 
     async def connect(self) -> None:
         """Connect to the Home Assistant API."""
@@ -76,10 +95,12 @@ class ServiceHomeAssistantAPI(ExternalServicePort):
 
         # Initialize Home Assistant client
         try:
-            self.client = Client(self.api_url, self.token, use_async=True)
+            # The session is owned here so that it can be closed on disconnect.
+            self._session = AsyncSession()
+            self.client = AsyncClient(self.api_url, self.token, session=self._session)
 
             # Test connection during initialization (optional but recommended)
-            await self.client.async_get_config()
+            await self.client.get_config()
             if self.logger:
                 self.logger.info("Successfully connected to Home Assistant API.")
         except UnauthorizedError:
@@ -93,7 +114,7 @@ class ServiceHomeAssistantAPI(ExternalServicePort):
             self.client = None
             if self.logger:
                 self.logger.error(f"Home Assistant API error during connection: {e}")
-        except aiohttp.ClientError:
+        except TransportError:
             self.client = None
             if self.logger:
                 self.logger.warning(
@@ -104,17 +125,27 @@ class ServiceHomeAssistantAPI(ExternalServicePort):
             if self.logger:
                 self.logger.error(f"An unexpected error occurred connecting to Home Assistant: {e}")
 
+        # A failed connection leaves no client: release its session too.
+        if self.client is None and self._session is not None:
+            try:
+                await self._session.close()
+            except Exception:
+                pass
+            self._session = None
+
     async def disconnect(self) -> None:
         """Disconnect from the Home Assistant API."""
         if self.logger:
             self.logger.info("Disconnecting from Home Assistant API.")
 
-        if self.client:
+        if self._session:
             try:
-                await self.client.async_cache_session.close()
+                await self._session.close()
             except Exception:
                 pass
+        self._session = None
         self.client = None
+        self._registry_cache = None
 
     async def is_connected(self) -> bool:
         """Check if the external service is connected."""
@@ -124,7 +155,7 @@ class ServiceHomeAssistantAPI(ExternalServicePort):
             return False
 
         try:
-            await self.client.async_get_config()
+            await self.client.get_config()
             if self.logger:
                 self.logger.info("Successfully connected to Home Assistant API.")
             return True
@@ -132,6 +163,80 @@ class ServiceHomeAssistantAPI(ExternalServicePort):
             if self.logger:
                 self.logger.error(f"Home Assistant API connection check failed: {e}")
             return False
+
+    async def list_entities(self) -> List[ExternalServiceEntity]:
+        """List all the entities available in Home Assistant, sorted by entity ID."""
+        if not self.client:
+            raise ExternalServiceError("Home Assistant is not connected.")
+
+        try:
+            states = await self.client.get_states()
+        except Exception as e:
+            if self.logger:
+                self.logger.error(f"Failed to list Home Assistant entities: {e}")
+            raise ExternalServiceError("Unable to retrieve the entities from Home Assistant.") from e
+
+        registry, _ = await self._read_registry()
+
+        entities = []
+        for state in states:
+            integration, key, config_entry_id = registry.get(state.entity_id, (None, None, None))
+            entities.append(
+                ExternalServiceEntity(
+                    entity_id=state.entity_id,
+                    name=str(state.attributes.get("friendly_name") or state.entity_id),
+                    unit=state.attributes.get("unit_of_measurement"),
+                    integration=integration,
+                    key=key,
+                    config_entry_id=config_entry_id,
+                )
+            )
+        return sorted(entities, key=lambda entity: entity.entity_id)
+
+    async def list_integration_entries(self) -> List[ExternalServiceIntegrationEntry]:
+        """List the configured integration instances (config entries) of Home Assistant."""
+        if not self.client:
+            raise ExternalServiceError("Home Assistant is not connected.")
+
+        _, entries = await self._read_registry()
+        return entries
+
+    async def _read_registry(self) -> Tuple[RegistryIndex, List[ExternalServiceIntegrationEntry]]:
+        """Read the entity registry and the config entries over the WebSocket API.
+
+        The result is cached for a short time, since forms ask for it repeatedly.
+        When the WebSocket API cannot be used, nothing is known about the
+        integrations: empty results are returned and the caller carries on.
+        """
+        now = time.monotonic()
+        if self._registry_cache and now - self._registry_cache[0] < REGISTRY_CACHE_SECONDS:
+            return self._registry_cache[1], self._registry_cache[2]
+
+        try:
+            registry, entries = await asyncio.wait_for(self._fetch_registry(), timeout=REGISTRY_TIMEOUT_SECONDS)
+        except Exception as e:
+            if self.logger:
+                self.logger.warning(f"Home Assistant entity registry unavailable, integrations not detected: {e}")
+            registry, entries = {}, []
+
+        self._registry_cache = (now, registry, entries)
+        return registry, entries
+
+    async def _fetch_registry(self) -> Tuple[RegistryIndex, List[ExternalServiceIntegrationEntry]]:
+        """Open a WebSocket connection, read the registry and the config entries, close it."""
+        async with AsyncWebsocketClient(f"{self.api_url}/websocket", self.token) as ws:
+            registry_entries = await ws.list_entity_registry()
+            config_entries = await ws.get_config_entries()
+
+        registry: RegistryIndex = {
+            entry.entity_id: (entry.platform, entry.translation_key, entry.config_entry_id)
+            for entry in registry_entries
+        }
+        entries = [
+            ExternalServiceIntegrationEntry(entry_id=entry.entry_id, integration=entry.domain, title=entry.title)
+            for entry in config_entries
+        ]
+        return registry, entries
 
     async def get_entity_state(self, entity_id: Optional[str]) -> Tuple[Optional[str], Optional[str]]:
         """Safely retrieves the state and unit of an entity."""
@@ -142,7 +247,7 @@ class ServiceHomeAssistantAPI(ExternalServicePort):
                 self.logger.error("Home Assistant client is not initialized.")
             return None, None
         try:
-            entity: Optional[Entity] = await self.client.async_get_entity(entity_id=entity_id)
+            entity: Optional[AsyncEntity] = await self.client.get_entity(entity_id=entity_id)
             if not entity:
                 if self.logger:
                     self.logger.warning(f"Home Assistant entity '{entity_id}' not found.")
@@ -217,7 +322,7 @@ class ServiceHomeAssistantAPI(ExternalServicePort):
                 return False
 
             # Get the domain object
-            domain: Optional[Domain] = await self.client.async_get_domain(domain_str)
+            domain: Optional[AsyncDomain] = await self.client.get_domain(domain_str)
             if not domain:
                 if self.logger:
                     self.logger.error(f"Home Assistant domain '{domain_str}' not found.")
@@ -231,7 +336,7 @@ class ServiceHomeAssistantAPI(ExternalServicePort):
                 return False
 
             # Call the service to change the state
-            await self.client.async_trigger_service(domain=domain_str, service=turn_service.value, entity_id=entity_id)
+            await self.client.trigger_service(domain=domain_str, service=turn_service.value, entity_id=entity_id)
 
             if self.logger:
                 self.logger.debug(
@@ -301,17 +406,15 @@ class ServiceHomeAssistantAPI(ExternalServicePort):
                 self.logger.error("Home Assistant client is not initialized.")
             return None
 
-        # The homeassistant_api library's construct_params does not URL-encode
-        # query values, so a "+" in "+00:00" is interpreted as a space by the
-        # HA server, causing "Invalid end_time".  Work around this by converting
-        # to naive UTC datetimes – HA treats naive timestamps as UTC.
+        # The library URL-encodes the timestamps and reads naive datetimes as
+        # local time, so they are passed as timezone-aware UTC datetimes.
         from datetime import timezone as _tz
 
-        _start = start.astimezone(_tz.utc).replace(tzinfo=None) if start.tzinfo else start
-        _end = end.astimezone(_tz.utc).replace(tzinfo=None) if end.tzinfo else end
+        _start = start.astimezone(_tz.utc) if start.tzinfo else start.replace(tzinfo=_tz.utc)
+        _end = end.astimezone(_tz.utc) if end.tzinfo else end.replace(tzinfo=_tz.utc)
 
         try:
-            entity: Optional[Entity] = await self.client.async_get_entity(entity_id=entity_id)
+            entity: Optional[AsyncEntity] = await self.client.get_entity(entity_id=entity_id)
 
             if not entity:
                 if self.logger:
@@ -319,7 +422,7 @@ class ServiceHomeAssistantAPI(ExternalServicePort):
                 return None
 
             history_for_entity: Optional[History] = None
-            async for history in self.client.async_get_entity_histories((entity,), _start, _end):
+            async for history in self.client.get_entity_histories((entity,), _start, _end):
                 history_for_entity = history
                 break
 

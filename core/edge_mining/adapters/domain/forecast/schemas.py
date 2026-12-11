@@ -6,6 +6,7 @@ from typing import Dict, List, Optional, Union, cast
 
 from pydantic import BaseModel, Field, computed_field, field_serializer, field_validator
 
+from edge_mining.adapters.domain.forecast.integrations import ForecastConfigSuggestion
 from edge_mining.domain.common import EntityId, Timestamp, WattHours, Watts
 from edge_mining.domain.forecast.aggregate_root import Forecast
 from edge_mining.domain.forecast.common import ForecastProviderAdapter
@@ -696,3 +697,28 @@ FORECAST_PROVIDER_CONFIG_SCHEMA_MAP: Dict[
     ForecastProviderDummySolarConfig: ForecastProviderDummySolarConfigSchema,
     ForecastProviderHomeAssistantConfig: ForecastProviderHomeAssistantConfigSchema,
 }
+
+
+class ForecastProviderConfigSuggestionSchema(BaseModel):
+    """A forecast provider configuration filled in from an integration of the external service."""
+
+    integration: str = Field(..., description="Integration the configuration comes from (e.g. forecast_solar)")
+    integration_name: str = Field(..., description="Human readable name of the integration (e.g. Forecast.Solar)")
+    entry_id: str = Field(..., description="Configured instance of the integration (e.g. one solar plane)")
+    title: str = Field(..., description="Name of the configured instance, as set in the external service")
+    config: Dict[str, str] = Field(..., description="Configuration fields filled in: entity ids and their units")
+    missing_fields: List[str] = Field(
+        default_factory=list, description="Entity fields the integration instance did not provide"
+    )
+
+    @classmethod
+    def from_model(cls, suggestion: ForecastConfigSuggestion) -> "ForecastProviderConfigSuggestionSchema":
+        """Create schema from a ForecastConfigSuggestion."""
+        return cls(
+            integration=suggestion.integration,
+            integration_name=suggestion.integration_name,
+            entry_id=suggestion.entry_id,
+            title=suggestion.title,
+            config=dict(suggestion.config),
+            missing_fields=list(suggestion.missing_fields),
+        )

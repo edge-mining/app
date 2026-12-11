@@ -10,6 +10,7 @@ from edge_mining.adapters.infrastructure.api.setup import get_adapter_service, g
 from edge_mining.adapters.infrastructure.external_services.schemas import (
     EXTERNAL_SERVICE_CONFIG_SCHEMA_MAP,
     ExternalServiceCreateSchema,
+    ExternalServiceEntitySchema,
     ExternalServiceLinkedEntitiesSchema,
     ExternalServiceSchema,
     ExternalServiceStatusEnum,
@@ -26,6 +27,7 @@ from edge_mining.shared.external_services.entities import ExternalService
 from edge_mining.shared.external_services.exceptions import (
     ExternalServiceAlreadyExistsError,
     ExternalServiceConfigurationError,
+    ExternalServiceError,
     ExternalServiceNotFoundError,
 )
 from edge_mining.shared.interfaces.config import Configuration, ExternalServiceConfig
@@ -239,6 +241,32 @@ async def get_external_service_status(
         raise HTTPException(status_code=404, detail=str(e)) from e
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e)) from e
+
+
+@router.get("/external-services/{service_id}/entities", response_model=List[ExternalServiceEntitySchema])
+async def get_external_service_entities(
+    service_id: EntityId,
+    config_service: Annotated[ConfigurationServiceInterface, Depends(get_config_service)],
+    adapter_service: Annotated[AdapterServiceInterface, Depends(get_adapter_service)],
+) -> List[ExternalServiceEntitySchema]:
+    """Get the entities (e.g. sensors and switches) exposed by a specific external service"""
+    try:
+        if config_service.get_external_service(service_id) is None:
+            raise ExternalServiceNotFoundError(f"External service with id {service_id} not found")
+
+        external_service_adapter = await adapter_service.get_external_service(service_id)
+        if external_service_adapter is None:
+            raise ExternalServiceError(f"External service with id {service_id} is not available")
+
+        entities = await external_service_adapter.list_entities()
+
+        return [ExternalServiceEntitySchema.from_model(entity) for entity in entities]
+    except ExternalServiceNotFoundError as e:
+        raise HTTPException(status_code=404, detail=str(e)) from e
+    except ExternalServiceError as e:
+        raise HTTPException(status_code=503, detail=str(e)) from e
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e)) from e
 

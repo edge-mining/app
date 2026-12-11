@@ -306,24 +306,24 @@ function getFilterCount(filter: string): number {
     <div class="card-body">
       <div class="space-y-6">
         <!-- Stats Cards -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
-          <div class="stat-card bg-neutral-800/80 border border-base-300/40 rounded-xl p-3 sm:p-4 min-w-0">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+          <div class="stat-card bg-base-200 border border-base-300/40 rounded-xl p-3 sm:p-4 min-w-0">
             <div class="stat-value text-primary">{{ stats.totalMiners }}</div>
             <div class="stat-label">Total Miners</div>
           </div>
-          <div class="stat-card bg-neutral-800/80 border border-base-300/40 rounded-xl p-3 sm:p-4 min-w-0">
+          <div class="stat-card bg-base-200 border border-base-300/40 rounded-xl p-3 sm:p-4 min-w-0">
             <div class="stat-value text-primary">
               {{ stats.runningMiners }} / {{ stats.activeMiners }}
             </div>
             <div class="stat-label">Running / Active</div>
           </div>
-          <div class="stat-card bg-neutral-800/80 border border-base-300/40 rounded-xl p-3 sm:p-4 min-w-0">
+          <div class="stat-card bg-base-200 border border-base-300/40 rounded-xl p-3 sm:p-4 min-w-0">
             <div class="stat-value text-sky-400 truncate">
               {{ stats.totalHashRate > 0 ? formatHashRate(stats.totalHashRate, stats.hashRateUnit) : "-" }}
             </div>
             <div class="stat-label">Total Hash Rate</div>
           </div>
-          <div class="stat-card bg-neutral-800/80 border border-base-300/40 rounded-xl p-3 sm:p-4 min-w-0">
+          <div class="stat-card bg-base-200 border border-base-300/40 rounded-xl p-3 sm:p-4 min-w-0">
             <div class="stat-value text-amber-400 truncate">
               {{ stats.totalPowerConsumption > 0 ? formatPower(stats.totalPowerConsumption) : "-" }}
             </div>
