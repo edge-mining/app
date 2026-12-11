@@ -71,6 +71,15 @@ class Miner(AggregateRoot):
             return None
         return max(candidates, key=lambda f: f.priority)
 
+    def get_enabled_features(self, feature_type: MinerFeatureType) -> List[MinerFeature]:
+        """Get the enabled features of the given type, highest priority first.
+
+        The first one is the same as ``get_active_feature``; the others are its
+        fallbacks, in order. Ties keep the order in which the features were added.
+        """
+        candidates = [f for f in self.features if f.feature_type == feature_type and f.enabled]
+        return sorted(candidates, key=lambda f: f.priority, reverse=True)
+
     def get_features_by_controller(self, controller_id: EntityId) -> List[MinerFeature]:
         """Get all features provided by a specific controller."""
         return [f for f in self.features if f.controller_id == controller_id]

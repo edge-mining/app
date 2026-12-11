@@ -90,12 +90,14 @@ class MinerActionService(MinerActionServiceInterface):
 
         # --- Retrieve max hash rate limit ---
         max_hash_rate = None
-        hashrate_port = await self.adapter_service.get_miner_feature_port(miner, MinerFeatureType.HASHRATE_MONITORING)
+        hashrate_port = await self.adapter_service.get_miner_feature_port(
+            miner, MinerFeatureType.MAX_HASHRATE_DETECTION
+        )
         if hashrate_port and isinstance(hashrate_port, MaxHashrateDetectionPort):
             max_hash_rate = await hashrate_port.get_max_hashrate()
         else:
             if self.logger:
-                self.logger.warning(f"No hashrate monitor port available for miner {miner.name}. Returning None.")
+                self.logger.warning(f"No max hashrate detection port available for miner {miner.name}. Returning None.")
 
         return MinerLimit(max_power=max_power, max_hash_rate=max_hash_rate) if max_power or max_hash_rate else None
 
