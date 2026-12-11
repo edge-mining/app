@@ -198,7 +198,7 @@ function handleToggleEnabled() {
       </p>
 
       <!-- Miners Section -->
-      <div class="metric-box bg-base-100/40 rounded-lg px-3 py-2">
+      <div class="metric-box bg-base-100 rounded-lg px-3 py-2">
         <div class="flex items-center justify-between mb-1.5">
           <div class="flex items-center gap-1.5 text-xs text-base-content/60">
             <PhCpu :size="14" />
@@ -226,7 +226,7 @@ function handleToggleEnabled() {
       </div>
 
       <!-- Climate Zones Section -->
-      <div class="metric-box bg-base-100/40 rounded-lg px-3 py-2">
+      <div class="metric-box bg-base-100 rounded-lg px-3 py-2">
         <div class="flex items-center justify-between mb-1.5">
           <div class="flex items-center gap-1.5 text-xs text-base-content/60">
             <PhThermometerSimple :size="14" />
@@ -254,7 +254,7 @@ function handleToggleEnabled() {
       </div>
 
       <!-- Notifiers Section -->
-      <div class="metric-box bg-base-100/40 rounded-lg px-3 py-2">
+      <div class="metric-box bg-base-100 rounded-lg px-3 py-2">
         <div class="flex items-center justify-between mb-1.5">
           <div class="flex items-center gap-1.5 text-xs text-base-content/60">
             <PhBell :size="14" />

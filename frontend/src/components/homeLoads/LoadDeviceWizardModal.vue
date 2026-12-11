@@ -14,6 +14,7 @@ import { useEnergyLoadHistoryProviderStore } from "../../core/stores/energyLoadH
 import { useExternalServiceStore } from "../../core/stores/externalServiceStore";
 import ConfigSchemaForm from "../ConfigSchemaForm.vue";
 import ForecastProviderInfo from "./ForecastProviderInfo.vue";
+import EdgeToggle from "../EdgeToggle.vue";
 import { formatType } from "../../core/utils/index";
 import {
   PhX,
@@ -268,8 +269,8 @@ function handleSave() {
 </script>
 
 <template>
-  <dialog class="modal" :class="{ 'modal-open': open }">
-    <div class="modal-box max-w-2xl bg-base-100 border border-base-300/60">
+  <Teleport to="body"><dialog class="modal" :class="{ 'modal-open': open }">
+    <div class="modal-box max-w-2xl bg-base-200 border border-base-300/70">
       <!-- Header -->
       <div class="flex items-center justify-between mb-4">
         <div class="flex items-center gap-3">
@@ -329,14 +330,9 @@ function handleSave() {
         </div>
 
         <div class="form-control">
-          <label class="label cursor-pointer justify-start gap-3">
-            <input
-              v-model="formData.enabled"
-              type="checkbox"
-              class="toggle toggle-success"
-            />
-            <span class="label-text font-medium">Enabled</span>
-          </label>
+          <EdgeToggle v-model="formData.enabled" color="success">
+            <span class="font-medium">Enabled</span>
+          </EdgeToggle>
         </div>
       </div>
 
@@ -347,14 +343,10 @@ function handleSave() {
             <PhBrain :size="16" />
             Forecast Provider
           </div>
-          <label class="label cursor-pointer gap-2 p-0">
-            <span class="label-text text-xs text-base-content/50">{{ forecastEnabled ? 'Enabled' : 'Skip' }}</span>
-            <input
-              v-model="forecastEnabled"
-              type="checkbox"
-              class="toggle toggle-sm toggle-primary"
-            />
-          </label>
+          <div class="flex items-center gap-2">
+            <span class="text-xs text-base-content/50">{{ forecastEnabled ? 'Enabled' : 'Skip' }}</span>
+            <EdgeToggle v-model="forecastEnabled" size="sm" color="primary" />
+          </div>
         </div>
 
         <div v-if="forecastEnabled" class="bg-base-200/30 rounded-xl border border-base-300/30 p-4 space-y-4">
@@ -438,14 +430,10 @@ function handleSave() {
             <PhChartLine :size="16" />
             History Provider
           </div>
-          <label class="label cursor-pointer gap-2 p-0">
-            <span class="label-text text-xs text-base-content/50">{{ historyEnabled ? 'Enabled' : 'Skip' }}</span>
-            <input
-              v-model="historyEnabled"
-              type="checkbox"
-              class="toggle toggle-sm toggle-primary"
-            />
-          </label>
+          <div class="flex items-center gap-2">
+            <span class="text-xs text-base-content/50">{{ historyEnabled ? 'Enabled' : 'Skip' }}</span>
+            <EdgeToggle v-model="historyEnabled" size="sm" color="primary" />
+          </div>
         </div>
 
         <div v-if="historyEnabled" class="bg-base-200/30 rounded-xl border border-base-300/30 p-4 space-y-4">
@@ -564,5 +552,5 @@ function handleSave() {
     <form method="dialog" class="modal-backdrop bg-black/50">
       <button @click="handleClose">close</button>
     </form>
-  </dialog>
+  </dialog></Teleport>
 </template>

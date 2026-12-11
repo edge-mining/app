@@ -179,7 +179,7 @@ function cancelDelete() {
       <!-- Nominal Power -->
       <div
         v-if="energySource.nominal_power_max"
-        class="metric-box bg-base-100/40 rounded-lg px-3 py-2"
+        class="metric-box bg-base-100 rounded-lg px-3 py-2"
       >
         <div class="flex items-center gap-1.5 text-xs text-base-content/60 mb-1">
           <PhLightning :size="16" />
@@ -193,7 +193,7 @@ function cancelDelete() {
       <!-- Storage Capacity -->
       <div
         v-if="energySource.storage?.nominal_capacity"
-        class="metric-box bg-base-100/40 rounded-lg px-3 py-2"
+        class="metric-box bg-base-100 rounded-lg px-3 py-2"
       >
         <div class="flex items-center gap-1.5 text-xs text-base-content/60 mb-1">
           <PhBatteryFull :size="16" />
@@ -207,7 +207,7 @@ function cancelDelete() {
       <!-- Grid Contracted Power -->
       <div
         v-if="energySource.grid?.contracted_power"
-        class="metric-box bg-base-100/40 rounded-lg px-3 py-2"
+        class="metric-box bg-base-100 rounded-lg px-3 py-2"
       >
         <div class="flex items-center gap-1.5 text-xs text-base-content/60 mb-1">
           <PhPlug :size="16" />
@@ -221,7 +221,7 @@ function cancelDelete() {
       <!-- External Source -->
       <div
         v-if="energySource.external_source"
-        class="metric-box bg-base-100/40 rounded-lg px-3 py-2"
+        class="metric-box bg-base-100 rounded-lg px-3 py-2"
       >
         <div class="flex items-center gap-1.5 text-xs text-base-content/60 mb-1">
           <PhLightning :size="16" />

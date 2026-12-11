@@ -21,6 +21,8 @@ from edge_mining.adapters.domain.miner.schemas import (
     MinerUpdateSchema,
 )
 
+from edge_mining.adapters.infrastructure.api.error_logging import ErrorLoggingRoute
+
 # Import dependency injection setup functions
 from edge_mining.adapters.infrastructure.api.setup import (
     get_adapter_service,
@@ -47,7 +49,7 @@ from edge_mining.domain.optimization_unit.aggregate_roots import EnergyOptimizat
 from edge_mining.shared.external_services.common import ExternalServiceAdapter
 from edge_mining.shared.interfaces.config import Configuration, MinerControllerConfig
 
-router = APIRouter()
+router = APIRouter(route_class=ErrorLoggingRoute)
 
 
 @router.get("/miners", response_model=List[MinerSchema])

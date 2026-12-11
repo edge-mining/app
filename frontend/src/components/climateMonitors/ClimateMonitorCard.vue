@@ -179,7 +179,7 @@ function cancelDelete() {
     title="Delete Climate Monitor"
     :message="`Are you sure you want to delete '${climateMonitor.name}'?`"
     confirm-text="Delete"
-    confirm-class="btn-error"
+    variant="danger"
     @confirm="confirmDelete"
     @cancel="cancelDelete"
   />
