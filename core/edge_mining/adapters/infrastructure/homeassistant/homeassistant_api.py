@@ -153,7 +153,7 @@ class ServiceHomeAssistantAPI(ExternalServicePort):
             raise ExternalServiceError("Home Assistant is not connected.")
 
         try:
-            states = await self.client.async_get_states()
+            states = await self.client.get_states()
         except Exception as e:
             if self.logger:
                 self.logger.error(f"Failed to list Home Assistant entities: {e}")

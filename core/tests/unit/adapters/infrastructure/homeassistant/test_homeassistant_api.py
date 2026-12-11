@@ -23,7 +23,7 @@ class TestListEntities:
 
     @pytest.mark.asyncio
     async def test_maps_and_sorts_entities(self, service):
-        service.client.async_get_states = AsyncMock(
+        service.client.get_states = AsyncMock(
             return_value=(
                 State(entity_id="switch.shelly_1234", state="on", attributes={"friendly_name": "Garage socket"}),
                 State(
@@ -41,7 +41,7 @@ class TestListEntities:
 
     @pytest.mark.asyncio
     async def test_falls_back_to_entity_id_without_friendly_name(self, service):
-        service.client.async_get_states = AsyncMock(return_value=(State(entity_id="sensor.raw", state="1"),))
+        service.client.get_states = AsyncMock(return_value=(State(entity_id="sensor.raw", state="1"),))
 
         assert await service.list_entities() == [ExternalServiceEntity(entity_id="sensor.raw", name="sensor.raw")]
 
@@ -54,7 +54,7 @@ class TestListEntities:
 
     @pytest.mark.asyncio
     async def test_raises_when_request_fails(self, service):
-        service.client.async_get_states = AsyncMock(side_effect=ConnectionError("boom"))
+        service.client.get_states = AsyncMock(side_effect=ConnectionError("boom"))
 
         with pytest.raises(ExternalServiceError):
             await service.list_entities()
