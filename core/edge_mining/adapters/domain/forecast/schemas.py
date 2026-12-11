@@ -631,24 +631,67 @@ class ForecastProviderDummySolarConfigSchema(BaseModel):
 
 
 class ForecastProviderHomeAssistantConfigSchema(BaseModel):
-    """Schema for Home Assistant ForecastProviderConfig."""
+    """Schema for Home Assistant ForecastProviderConfig.
+
+    Every entity is optional, but at least one must be set.
+    """
 
     entity_forecast_power_actual_h: str = Field(
-        default="", description="Home Assistant power forecast actual hour entity"
+        default="",
+        description=(
+            "Optional. Solar power forecast for the current hour. "
+            "If empty, the current power forecast is not available."
+        ),
     )
-    entity_forecast_power_next_1h: str = Field(default="", description="Home Assistant power forecast next 1h entity")
-    entity_forecast_power_next_12h: str = Field(default="", description="Home Assistant power forecast next 12h entity")
-    entity_forecast_power_next_24h: str = Field(default="", description="Home Assistant power forecast next 24h entity")
+    entity_forecast_power_next_1h: str = Field(
+        default="",
+        description=(
+            "Optional. Solar power forecast for the next hour. If empty, the next hour power forecast is not available."
+        ),
+    )
+    entity_forecast_power_next_12h: str = Field(
+        default="",
+        description=(
+            "Optional. Solar power forecast in 12 hours. If empty, the 12 hours power forecast is not available."
+        ),
+    )
+    entity_forecast_power_next_24h: str = Field(
+        default="",
+        description=(
+            "Optional. Solar power forecast in 24 hours. If empty, the 24 hours power forecast is not available."
+        ),
+    )
     entity_forecast_energy_actual_h: str = Field(
-        default="", description="Home Assistant energy forecast actual hour entity"
+        default="",
+        description=(
+            "Optional. Solar energy forecast for the current hour. "
+            "If empty, the current hour energy forecast is not available."
+        ),
     )
-    entity_forecast_energy_next_1h: str = Field(default="", description="Home Assistant energy forecast next 1h entity")
-    entity_forecast_energy_today: str = Field(default="", description="Home Assistant energy forecast today entity")
+    entity_forecast_energy_next_1h: str = Field(
+        default="",
+        description=(
+            "Optional. Solar energy forecast for the next hour. "
+            "If empty, the next hour energy forecast is not available."
+        ),
+    )
+    entity_forecast_energy_today: str = Field(
+        default="",
+        description=(
+            "Optional. Solar energy forecast for today. If empty, the daily energy forecast is not available."
+        ),
+    )
     entity_forecast_energy_tomorrow: str = Field(
-        default="", description="Home Assistant energy forecast tomorrow entity"
+        default="",
+        description=(
+            "Optional. Solar energy forecast for tomorrow. If empty, the forecast for tomorrow is not available."
+        ),
     )
     entity_forecast_energy_remaining_today: str = Field(
-        default="", description="Home Assistant energy forecast remaining today entity"
+        default="",
+        description=(
+            "Optional. Solar energy still expected today. If empty, the remaining energy for today is not available."
+        ),
     )
     unit_forecast_power_actual_h: str = Field(default="W", description="Power forecast actual hour unit")
     unit_forecast_power_next_1h: str = Field(default="W", description="Power forecast next 1h unit")

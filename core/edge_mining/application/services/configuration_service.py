@@ -92,6 +92,7 @@ from edge_mining.domain.user.common import UserId
 from edge_mining.domain.user.entities import SystemSettings
 from edge_mining.domain.user.events import SystemConfigurationUpdated
 from edge_mining.domain.user.value_objects import SystemConfiguration
+from edge_mining.shared.adapter_configs.forecast import ForecastProviderHomeAssistantConfig
 from edge_mining.shared.adapter_maps.energy import (
     ENERGY_MONITOR_CONFIG_TYPE_MAP,
     ENERGY_MONITOR_TYPE_EXTERNAL_SERVICE_MAP,
@@ -886,6 +887,12 @@ class ConfigurationService(ConfigurationServiceInterface):
                     f"External Service {provider.external_service_id} is not compatible "
                     f"with Forecast Provider {provider.name} using adapter {provider.adapter_type}."
                 )
+
+        # A Home Assistant provider needs at least one entity to read from
+        if isinstance(provider.config, ForecastProviderHomeAssistantConfig) and not provider.config.has_entities():
+            raise ForecastProviderConfigurationError(
+                f"Forecast Provider {provider.name} needs at least one Home Assistant forecast entity."
+            )
 
         # Checks if the configuration is valid for the given adapter type
         if provider.config is None or not provider.config.is_valid(provider.adapter_type):

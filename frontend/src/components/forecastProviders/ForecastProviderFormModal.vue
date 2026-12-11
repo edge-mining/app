@@ -123,10 +123,28 @@ watch(
   }
 );
 
+// A Home Assistant provider reads only the entities that are set:
+// every one is optional, but at least one is needed.
+const isHomeAssistant = computed(
+  () => formData.value.adapter_type === ForecastProviderAdapter.HOME_ASSISTANT_API
+);
+
+const hasForecastEntity = computed(() =>
+  Object.entries(formData.value.config ?? {}).some(
+    ([key, value]) =>
+      key.startsWith("entity_") && typeof value === "string" && value.trim().length > 0
+  )
+);
+
+const missingForecastEntity = computed(
+  () => isHomeAssistant.value && !hasForecastEntity.value
+);
+
 const isFormValid = computed(() => {
   return (
     formData.value.name.trim().length > 0 &&
-    formData.value.adapter_type.trim().length > 0
+    formData.value.adapter_type.trim().length > 0 &&
+    !missingForecastEntity.value
   );
 });
 
@@ -273,6 +291,15 @@ function handleSave() {
             <PhGear :size="16" />
             Configuration
           </div>
+
+          <p
+            v-if="isHomeAssistant"
+            class="text-sm"
+            :class="missingForecastEntity ? 'text-warning' : 'text-base-content/60'"
+          >
+            Every entity is optional: fill in at least one. The forecast only
+            includes the values whose entity is set.
+          </p>
 
           <div class="bg-base-200/50 rounded-xl p-4 border border-base-300/40">
             <ForecastProviderConfigForm
