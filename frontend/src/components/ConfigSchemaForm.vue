@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
+import type { ExternalServiceEntity } from "../core/models/externalService";
 import { BaseService } from "../core/services/baseService";
+import { ExternalServiceService } from "../core/services/externalServiceService";
 import ConfigFieldControl from "./ConfigFieldControl.vue";
 import {
 	type ConfigSchema,
 	type ConfigSchemaProperty,
 	formatFieldName,
+	getUnitOptions,
 	initializeDefaultValue,
 	isEntityField,
 } from "../core/utils/configSchema";
@@ -19,8 +22,12 @@ const props = withDefaults(defineProps<{
 	/** If true, string fields whose name contains "entity" get a "sensor." prefix
 	 *  (Home Assistant convention). */
 	sensorPrefix?: boolean;
+	/** Linked external service whose entities are suggested in entity fields.
+	 *  Empty when not selected yet, undefined when the adapter does not need one. */
+	externalServiceId?: string;
 }>(), {
 	sensorPrefix: false,
+	externalServiceId: undefined,
 });
 
 const config = defineModel<Record<string, any>>({ required: true });
@@ -65,6 +72,51 @@ watch(
 	},
 	{ immediate: true }
 );
+
+// ── Entity suggestions ──────────────────────────────────────────
+
+const externalServiceService = new ExternalServiceService();
+const entities = ref<ExternalServiceEntity[]>([]);
+const entitiesError = ref(false);
+
+watch(
+	() => (props.sensorPrefix ? props.externalServiceId : undefined),
+	async (serviceId, _previous, onCleanup) => {
+		// Ignore the response if the service changes in the meantime.
+		let stale = false;
+		onCleanup(() => (stale = true));
+
+		entities.value = [];
+		entitiesError.value = false;
+		if (!serviceId) return;
+
+		try {
+			const loaded = await externalServiceService.getEntities(serviceId);
+			if (!stale) entities.value = loaded;
+		} catch (error) {
+			if (stale) return;
+			console.error("Failed to load external service entities:", error);
+			entitiesError.value = true;
+		}
+	},
+	{ immediate: true }
+);
+
+const entitiesHint = computed(() => {
+	if (!props.sensorPrefix) return null;
+	if (props.externalServiceId === "") return "Select a linked service to get entity suggestions.";
+	if (entitiesError.value) return "Entity suggestions are unavailable: enter the entity IDs manually.";
+	return null;
+});
+
+/** Align the paired unit of measure with the one reported by the chosen entity. */
+const onEntitySelect = (entity: ExternalServiceEntity, unitCell?: LayoutCell) => {
+	if (!unitCell || !entity.unit) return;
+	const { name, property } = unitCell;
+	if (getUnitOptions(name, property, config.value[name])?.includes(entity.unit)) {
+		config.value[name] = entity.unit;
+	}
+};
 
 // ── Form layout (issue #17) ─────────────────────────────────────
 //
@@ -170,6 +222,7 @@ const layout = computed<LayoutGroup[]>(() => {
 		<span class="loading loading-spinner loading-md"></span>
 	</div>
 	<div v-else-if="schema && schema.properties" class="flex flex-col gap-4">
+		<div v-if="entitiesHint" class="text-sm italic opacity-70">{{ entitiesHint }}</div>
 		<div v-for="(group, gi) in layout" :key="gi" class="flex flex-col gap-3">
 			<div
 				v-if="group.label"
@@ -190,6 +243,8 @@ const layout = computed<LayoutGroup[]>(() => {
 				:schema="schema"
 				:required="isRequired(row.cells[0].name)"
 				:sensor-prefix="sensorPrefix"
+				:entities="entities"
+				@entity-select="onEntitySelect($event, row.cells[1])"
 			>
 				<template v-if="row.cells.length > 1" #addon>
 					<ConfigFieldControl

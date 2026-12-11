@@ -1400,6 +1400,19 @@ class ConfigurationService(ConfigurationServiceInterface):
         """List all miners in the system."""
         return self.miner_repo.get_all()
 
+    async def unlink_miner(self, miner_id: EntityId) -> None:
+        """Remove a miner from all the optimization units that target it."""
+        self.logger.debug(f"Unlinking miner {miner_id}")
+
+        optimization_units: List[EnergyOptimizationUnit] = self.optimization_unit_repo.get_all()
+        for unit in optimization_units:
+            # Compare as strings: IDs of persisted miners may be loaded as plain strings
+            remaining_ids = [target_id for target_id in unit.target_miner_ids if str(target_id) != str(miner_id)]
+            if len(remaining_ids) != len(unit.target_miner_ids):
+                self.logger.debug(f"Unlinking miner {miner_id} from optimization unit {unit.id}")
+                unit.target_miner_ids = remaining_ids
+                self.optimization_unit_repo.update(unit)
+
     async def remove_miner(self, miner_id: EntityId) -> Miner:
         """Remove a miner from the system."""
         self.logger.info(f"Removing miner {miner_id}")
@@ -1408,6 +1421,9 @@ class ConfigurationService(ConfigurationServiceInterface):
 
         if not miner:
             raise MinerNotFoundError(f"Miner with ID {miner_id} not found.")
+
+        # Unlink the miner from all optimization units before removal
+        await self.unlink_miner(miner_id)
 
         self.miner_repo.remove(miner_id)
 

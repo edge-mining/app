@@ -51,14 +51,15 @@ onMounted(() => {
 
   map = L.map(mapContainer.value, { attributionControl: true }).setView([lat, lng], 6);
 
+  // Esri Dark Gray Canvas: dark basemap that needs no API key.
+  const esriAttribution = "Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ";
   L.tileLayer(
-    "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
-    {
-      attribution:
-        '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
-      subdomains: "abcd",
-      maxZoom: 20,
-    }
+    "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+    { attribution: esriAttribution, maxZoom: 16 }
+  ).addTo(map);
+  L.tileLayer(
+    "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}",
+    { maxZoom: 16 }
   ).addTo(map);
 
   marker = L.marker([lat, lng], { draggable: true, icon: markerIcon }).addTo(map);
@@ -96,7 +97,7 @@ onBeforeUnmount(() => {
   <div class="space-y-2">
     <div
       ref="mapContainer"
-      class="h-72 w-full rounded-xl border border-base-300/40 overflow-hidden bg-neutral-900 z-0"
+      class="h-72 w-full rounded-xl border border-base-300/50 overflow-hidden bg-base-200 z-0"
     ></div>
     <p class="text-sm text-base-content/60">
       Click on the map or drag the marker to set your location ·

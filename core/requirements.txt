@@ -9,6 +9,7 @@ loguru==0.7.3
 # Database ORM and Migrations
 sqlalchemy>=2.0.0
 alembic>=1.13.0
+aiohttp>=3.9
 
 # Optional - For API Driving Adapter
 fastapi==0.115.12
@@ -16,7 +17,7 @@ uvicorn[standard]==0.34.1
 
 # Optional - For specific Driven Adapters
 paho-mqtt==2.1.0
-homeassistant_api==4.2.2.post1
+homeassistant_api==6.2.0
 python-telegram-bot>=20.0
 astral==3.2
 pyasic==0.78.10

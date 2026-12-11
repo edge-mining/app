@@ -6,6 +6,10 @@ from typing import List, Optional
 from edge_mining.domain.common import EntityId
 from edge_mining.shared.external_services.common import ExternalServiceAdapter
 from edge_mining.shared.external_services.entities import ExternalService
+from edge_mining.shared.external_services.value_objects import (
+    ExternalServiceEntity,
+    ExternalServiceIntegrationEntry,
+)
 
 
 class ExternalServicePort(ABC):
@@ -29,6 +33,20 @@ class ExternalServicePort(ABC):
     async def is_connected(self) -> bool:
         """Check if the external service is connected."""
         pass
+
+    async def list_entities(self) -> List[ExternalServiceEntity]:
+        """List the entities exposed by the external service.
+
+        Services that do not expose entities return an empty list.
+        """
+        return []
+
+    async def list_integration_entries(self) -> List[ExternalServiceIntegrationEntry]:
+        """List the configured integration instances of the external service.
+
+        Services without integrations return an empty list.
+        """
+        return []
 
 
 class ExternalServiceRepository(ABC):

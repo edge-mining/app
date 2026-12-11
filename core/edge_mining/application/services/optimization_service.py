@@ -461,9 +461,9 @@ class OptimizationService(OptimizationServiceInterface):
                         energy_load_history_providers[load_device.id] = energy_load_history_provider
 
         # --- Energy State ---
+        energy_state: Optional[EnergyStateSnapshot] = None
         if energy_source and energy_monitor:
             try:
-                energy_state: Optional[EnergyStateSnapshot] = None
                 energy_state = await energy_monitor.get_current_energy_state()
                 if not energy_state:
                     if self.logger:
@@ -508,14 +508,14 @@ class OptimizationService(OptimizationServiceInterface):
 
         # --- Target Miners ---
         # Process only the first enabled miner in the optimization unit
+        miner: Optional[Miner] = None
+        miner_state: Optional[MinerStateSnapshot] = None
         if not optimization_unit.target_miner_ids:
             if self.logger:
                 self.logger.info(f"No target miners configured for optimization unit '{optimization_unit.name}'.")
         else:
             miner_ids = optimization_unit.target_miner_ids
 
-            miner: Optional[Miner] = None
-            miner_state: Optional[MinerStateSnapshot] = None
             for miner_id in miner_ids:
                 # --- Miner ---
                 miner = self.miner_repo.get_by_id(miner_id)

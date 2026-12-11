@@ -6,6 +6,7 @@ import ConfigSchemaForm from "../ConfigSchemaForm.vue";
 
 const props = defineProps<{
 	adapterType: string;
+	externalServiceId?: string;
 }>();
 
 const config = defineModel<MinerControllerConfig>({ required: true });
@@ -21,5 +22,6 @@ const needsEntityPrefix = computed(
 		:adapter-type="adapterType"
 		config-endpoint="miner-controllers"
 		:sensor-prefix="needsEntityPrefix"
+		:external-service-id="externalServiceId"
 	/>
 </template>

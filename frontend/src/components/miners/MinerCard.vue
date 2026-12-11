@@ -278,7 +278,7 @@ function handleDeactivate() {
       </div>
 
       <!-- Hash Rate -->
-      <div class="metric-box bg-base-100/40 rounded-lg px-3 py-2">
+      <div class="metric-box bg-base-100 rounded-lg px-3 py-2">
         <div class="flex items-center justify-between mb-1.5">
           <div class="flex items-center gap-1.5 text-xs text-base-content/60">
             <PhCpu :size="14" />
@@ -298,7 +298,7 @@ function handleDeactivate() {
       </div>
 
       <!-- Power Consumption -->
-      <div class="metric-box bg-base-100/40 rounded-lg px-3 py-2">
+      <div class="metric-box bg-base-100 rounded-lg px-3 py-2">
         <div class="flex items-center justify-between mb-1.5">
           <div class="flex items-center gap-1.5 text-xs text-base-content/60">
             <PhLightning :size="14" />
@@ -362,7 +362,7 @@ function handleDeactivate() {
                 :disabled="!canStop || !hasController" @click="handleStop" title="Stop">
                 <PhStop :size="14" />
               </button>
-              <button class="btn btn-xs btn-info join-item" 
+              <button class="btn btn-xs btn-info join-item"
                 :disabled="!hasController" @click="handleRefresh" title="Refresh">
                 <PhArrowClockwise :size="14" />
               </button>
