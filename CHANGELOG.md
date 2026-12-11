@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Deleting a miner now also removes it from the optimization units that target it, instead of leaving a dangling reference (#60).
 - Home Assistant history requests now use the right time window: the start and end were sent as naive UTC times, which Home Assistant reads in its own timezone, so the window was shifted by the timezone offset (one hour in Italy in winter) (#68).
 
 ## [Pre-Release Rev4] - 2026-12-03
