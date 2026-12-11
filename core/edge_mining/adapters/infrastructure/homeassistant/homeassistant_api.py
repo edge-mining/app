@@ -15,8 +15,7 @@ import asyncio
 import math  # For isnan
 from typing import List, Optional, Tuple
 
-import aiohttp
-from homeassistant_api import Client, Domain, Entity, History
+from homeassistant_api import AsyncClient, AsyncDomain, AsyncEntity, History
 from homeassistant_api.errors import (
     EndpointNotFoundError,
     HomeassistantAPIError,
@@ -24,6 +23,8 @@ from homeassistant_api.errors import (
     RequestTimeoutError,
     UnauthorizedError,
 )
+from niquests import AsyncSession
+from niquests.exceptions import RequestException as TransportError
 
 from edge_mining.adapters.infrastructure.homeassistant.models import EntityHistory, HistoryDataPoint
 from edge_mining.adapters.infrastructure.homeassistant.utils import (
@@ -68,7 +69,8 @@ class ServiceHomeAssistantAPI(ExternalServicePort):
         self.api_url = f"{api_url}/api"
         self.token = token
 
-        self.client: Optional[Client] = None
+        self.client: Optional[AsyncClient] = None
+        self._session: Optional[AsyncSession] = None
 
     async def connect(self) -> None:
         """Connect to the Home Assistant API."""
@@ -77,10 +79,12 @@ class ServiceHomeAssistantAPI(ExternalServicePort):
 
         # Initialize Home Assistant client
         try:
-            self.client = Client(self.api_url, self.token, use_async=True)
+            # The session is owned here so that it can be closed on disconnect.
+            self._session = AsyncSession()
+            self.client = AsyncClient(self.api_url, self.token, session=self._session)
 
             # Test connection during initialization (optional but recommended)
-            await self.client.async_get_config()
+            await self.client.get_config()
             if self.logger:
                 self.logger.info("Successfully connected to Home Assistant API.")
         except UnauthorizedError:
@@ -94,7 +98,7 @@ class ServiceHomeAssistantAPI(ExternalServicePort):
             self.client = None
             if self.logger:
                 self.logger.error(f"Home Assistant API error during connection: {e}")
-        except aiohttp.ClientError:
+        except TransportError:
             self.client = None
             if self.logger:
                 self.logger.warning(
@@ -105,16 +109,25 @@ class ServiceHomeAssistantAPI(ExternalServicePort):
             if self.logger:
                 self.logger.error(f"An unexpected error occurred connecting to Home Assistant: {e}")
 
+        # A failed connection leaves no client: release its session too.
+        if self.client is None and self._session is not None:
+            try:
+                await self._session.close()
+            except Exception:
+                pass
+            self._session = None
+
     async def disconnect(self) -> None:
         """Disconnect from the Home Assistant API."""
         if self.logger:
             self.logger.info("Disconnecting from Home Assistant API.")
 
-        if self.client:
+        if self._session:
             try:
-                await self.client.async_cache_session.close()
+                await self._session.close()
             except Exception:
                 pass
+        self._session = None
         self.client = None
 
     async def is_connected(self) -> bool:
@@ -125,7 +138,7 @@ class ServiceHomeAssistantAPI(ExternalServicePort):
             return False
 
         try:
-            await self.client.async_get_config()
+            await self.client.get_config()
             if self.logger:
                 self.logger.info("Successfully connected to Home Assistant API.")
             return True
@@ -140,7 +153,7 @@ class ServiceHomeAssistantAPI(ExternalServicePort):
             raise ExternalServiceError("Home Assistant is not connected.")
 
         try:
-            states = await self.client.async_get_states()
+            states = await self.client.get_states()
         except Exception as e:
             if self.logger:
                 self.logger.error(f"Failed to list Home Assistant entities: {e}")
@@ -165,7 +178,7 @@ class ServiceHomeAssistantAPI(ExternalServicePort):
                 self.logger.error("Home Assistant client is not initialized.")
             return None, None
         try:
-            entity: Optional[Entity] = await self.client.async_get_entity(entity_id=entity_id)
+            entity: Optional[AsyncEntity] = await self.client.get_entity(entity_id=entity_id)
             if not entity:
                 if self.logger:
                     self.logger.warning(f"Home Assistant entity '{entity_id}' not found.")
@@ -240,7 +253,7 @@ class ServiceHomeAssistantAPI(ExternalServicePort):
                 return False
 
             # Get the domain object
-            domain: Optional[Domain] = await self.client.async_get_domain(domain_str)
+            domain: Optional[AsyncDomain] = await self.client.get_domain(domain_str)
             if not domain:
                 if self.logger:
                     self.logger.error(f"Home Assistant domain '{domain_str}' not found.")
@@ -254,7 +267,7 @@ class ServiceHomeAssistantAPI(ExternalServicePort):
                 return False
 
             # Call the service to change the state
-            await self.client.async_trigger_service(domain=domain_str, service=turn_service.value, entity_id=entity_id)
+            await self.client.trigger_service(domain=domain_str, service=turn_service.value, entity_id=entity_id)
 
             if self.logger:
                 self.logger.debug(
@@ -324,17 +337,15 @@ class ServiceHomeAssistantAPI(ExternalServicePort):
                 self.logger.error("Home Assistant client is not initialized.")
             return None
 
-        # The homeassistant_api library's construct_params does not URL-encode
-        # query values, so a "+" in "+00:00" is interpreted as a space by the
-        # HA server, causing "Invalid end_time".  Work around this by converting
-        # to naive UTC datetimes – HA treats naive timestamps as UTC.
+        # The library URL-encodes the timestamps and reads naive datetimes as
+        # local time, so they are passed as timezone-aware UTC datetimes.
         from datetime import timezone as _tz
 
-        _start = start.astimezone(_tz.utc).replace(tzinfo=None) if start.tzinfo else start
-        _end = end.astimezone(_tz.utc).replace(tzinfo=None) if end.tzinfo else end
+        _start = start.astimezone(_tz.utc) if start.tzinfo else start.replace(tzinfo=_tz.utc)
+        _end = end.astimezone(_tz.utc) if end.tzinfo else end.replace(tzinfo=_tz.utc)
 
         try:
-            entity: Optional[Entity] = await self.client.async_get_entity(entity_id=entity_id)
+            entity: Optional[AsyncEntity] = await self.client.get_entity(entity_id=entity_id)
 
             if not entity:
                 if self.logger:
@@ -342,7 +353,7 @@ class ServiceHomeAssistantAPI(ExternalServicePort):
                 return None
 
             history_for_entity: Optional[History] = None
-            async for history in self.client.async_get_entity_histories((entity,), _start, _end):
+            async for history in self.client.get_entity_histories((entity,), _start, _end):
                 history_for_entity = history
                 break
 

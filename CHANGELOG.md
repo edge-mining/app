@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Home Assistant client upgraded to `homeassistant_api` 6.2.0**, which also provides the WebSocket API (entity registry, config entries) for future features. The Home Assistant service now uses the library's `AsyncClient` and owns its HTTP session, closing it on disconnect and after a failed connection. `aiohttp`, used directly by the pool performance trackers, is now declared as a dependency instead of being installed only as a dependency of the old library (#68).
+
+### Fixed
+
+- Home Assistant history requests now use the right time window: the start and end were sent as naive UTC times, which Home Assistant reads in its own timezone, so the window was shifted by the timezone offset (one hour in Italy in winter) (#68).
+
 ## [Pre-Release Rev4] - 2026-12-03
 
 ### Added
