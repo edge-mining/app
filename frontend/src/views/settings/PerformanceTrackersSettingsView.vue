@@ -14,6 +14,7 @@ import {
   PhBracketsCurly,
   PhWaves,
   PhLightning,
+  PhHouse,
 } from "@phosphor-icons/vue";
 
 const performanceTrackerStore = usePerformanceTrackerStore();
@@ -32,6 +33,7 @@ function getAdapterIcon(type: string) {
     dummy: PhBracketsCurly,
     ocean: PhWaves,
     braiins_pool: PhLightning,
+    home_mining_italia: PhHouse,
   };
   return icons[type.toLowerCase()] || PhChartLineUp;
 }

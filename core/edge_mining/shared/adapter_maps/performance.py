@@ -9,6 +9,7 @@ from edge_mining.domain.performance.common import MiningPerformanceTrackerAdapte
 from edge_mining.shared.adapter_configs.performance import (
     MiningPerformanceTrackerBraiinsPoolConfig,
     MiningPerformanceTrackerDummyConfig,
+    MiningPerformanceTrackerHomeMiningItaliaConfig,
     MiningPerformanceTrackerOceanConfig,
 )
 from edge_mining.shared.external_services.common import ExternalServiceAdapter
@@ -20,6 +21,7 @@ MINING_PERFORMANCE_TRACKER_CONFIG_TYPE_MAP: Dict[
     MiningPerformanceTrackerAdapter.DUMMY: MiningPerformanceTrackerDummyConfig,
     MiningPerformanceTrackerAdapter.OCEAN: MiningPerformanceTrackerOceanConfig,
     MiningPerformanceTrackerAdapter.BRAIINS_POOL: MiningPerformanceTrackerBraiinsPoolConfig,
+    MiningPerformanceTrackerAdapter.HOME_MINING_ITALIA: MiningPerformanceTrackerHomeMiningItaliaConfig,
 }
 
 MINING_PERFORMANCE_TRACKER_TYPE_EXTERNAL_SERVICE_MAP: Dict[
@@ -28,4 +30,5 @@ MINING_PERFORMANCE_TRACKER_TYPE_EXTERNAL_SERVICE_MAP: Dict[
     MiningPerformanceTrackerAdapter.DUMMY: None,
     MiningPerformanceTrackerAdapter.OCEAN: None,
     MiningPerformanceTrackerAdapter.BRAIINS_POOL: None,
+    MiningPerformanceTrackerAdapter.HOME_MINING_ITALIA: None,
 }
