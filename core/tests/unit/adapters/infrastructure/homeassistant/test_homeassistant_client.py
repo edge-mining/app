@@ -126,10 +126,20 @@ class TestEntityHistory:
         now = datetime(2026, 12, 7, 12, 0, tzinfo=timezone.utc)
         history = History(
             states=(
-                State(entity_id="sensor.load", state="120", attributes={"unit_of_measurement": "W"},
-                      last_changed=now, last_updated=now),
-                State(entity_id="sensor.load", state="100", attributes={"unit_of_measurement": "W"},
-                      last_changed=now - timedelta(hours=1), last_updated=now - timedelta(hours=1)),
+                State(
+                    entity_id="sensor.load",
+                    state="120",
+                    attributes={"unit_of_measurement": "W"},
+                    last_changed=now,
+                    last_updated=now,
+                ),
+                State(
+                    entity_id="sensor.load",
+                    state="100",
+                    attributes={"unit_of_measurement": "W"},
+                    last_changed=now - timedelta(hours=1),
+                    last_updated=now - timedelta(hours=1),
+                ),
             )
         )
         calls = {}

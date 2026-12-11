@@ -49,7 +49,7 @@ function formatTime(date: Date): string {
       <div
         v-for="event in events"
         :key="event.id"
-        class="flex items-center gap-2.5 px-3 py-2 rounded-lg border border-base-300/10 bg-base-100/20"
+        class="flex items-center gap-2.5 px-3 py-2 rounded-lg border border-base-300/40 bg-base-100"
       >
         <div
           class="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg"

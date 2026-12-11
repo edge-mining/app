@@ -168,24 +168,24 @@ function handleDelete(energySource: EnergySource) {
     <div class="card-body">
       <div class="space-y-6">
         <!-- Stats Cards  -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
-          <div class="stat-card bg-neutral-800/80 border border-base-300/40 rounded-xl p-3 sm:p-4 min-w-0">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+          <div class="stat-card bg-base-200 border border-base-300/40 rounded-xl p-3 sm:p-4 min-w-0">
             <div class="stat-value text-primary">{{ stats.totalSources }}</div>
             <div class="stat-label">Total Sources</div>
           </div>
-          <div class="stat-card bg-neutral-800/80 border border-base-300/40 rounded-xl p-3 sm:p-4 min-w-0">
+          <div class="stat-card bg-base-200 border border-base-300/40 rounded-xl p-3 sm:p-4 min-w-0">
             <div class="stat-value text-warning truncate">
               {{ stats.totalPower > 0 ? formatPower(stats.totalPower) : "-" }}
             </div>
             <div class="stat-label">Total Capacity</div>
           </div>
-          <div class="stat-card bg-neutral-800/80 border border-base-300/40 rounded-xl p-3 sm:p-4 min-w-0">
+          <div class="stat-card bg-base-200 border border-base-300/40 rounded-xl p-3 sm:p-4 min-w-0">
             <div class="stat-value text-success truncate">
               {{ stats.totalStorage > 0 ? formatCapacity(stats.totalStorage) : "-" }}
             </div>
             <div class="stat-label">Storage Capacity</div>
           </div>
-          <div class="stat-card bg-neutral-800/80 border border-base-300/40 rounded-xl p-3 sm:p-4 min-w-0 overflow-hidden">
+          <div class="stat-card bg-base-200 border border-base-300/40 rounded-xl p-3 sm:p-4 min-w-0 overflow-hidden">
             <div class="flex flex-wrap gap-2 sm:gap-3 items-center min-h-[2rem] sm:min-h-[2.25rem]">
               <div v-if="stats.typeCounts[EnergySourceType.SOLAR]" class="flex items-center gap-0.5 sm:gap-1">
                 <PhSun :size="18" class="text-amber-400 flex-shrink-0 sm:w-6 sm:h-6" />
@@ -332,7 +332,7 @@ function handleDelete(energySource: EnergySource) {
   .stat-value {
     font-size: 1.25rem;
   }
-  
+
   .stat-type-count {
     font-size: 0.875rem;
   }
