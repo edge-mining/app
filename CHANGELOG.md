@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - The external service entities endpoint now reports, when known, the integration of each entity, its key within the integration and its config entry.
   - New endpoint `GET /api/v1/forecast-providers/types/{adapter_type}/suggested-configs?external_service_id=...`: one ready-made configuration per Forecast.Solar plane, with the entity of each forecast field matched by its integration key (so renamed or translated entity ids still match) and the unit of measure taken from the entity.
 - **Home Mining Italia performance tracker**: current and 24h average hashrate and per-worker statistics from the [Home Mining Italia](https://solo.homeminingitalia.org) solo pool. Only the Bitcoin address is required (#64).
+- **Fallback between miner controllers** (#74): when several enabled controllers provide the same miner feature, they are now tried in priority order. If the controller with the highest priority raises an error or gives no answer (no value, unknown status, empty list, or a control action reporting failure), the next one is used. With a single controller nothing changes; when every controller fails, the answer or the error of the first one is returned as before. A warning is logged when a fallback controller answers.
 
 ### Changed
 
@@ -24,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The decisional context of an optimization unit without miners or without an energy source no longer fails with a 500 error (#62).
 - Deleting a miner now also removes it from the optimization units that target it, instead of leaving a dangling reference (#60).
 - Home Assistant history requests now use the right time window: the start and end were sent as naive UTC times, which Home Assistant reads in its own timezone, so the window was shifted by the timezone offset (one hour in Italy in winter) (#68).
+- **Max hashrate detection** (#74): reading the limits of a miner now asks the controller that provides the max hashrate detection feature, instead of the one providing hashrate monitoring.
 
 ## [Pre-Release Rev4] - 2026-12-03
 
