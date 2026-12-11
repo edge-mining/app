@@ -288,20 +288,24 @@ function updateFeaturePriority(featureType: MinerFeatureType, controllerId: stri
   }
 }
 
-// Swap priority between two controllers for a given feature type
-// direction: 'up' = swap with higher-priority neighbor, 'down' = swap with lower-priority neighbor
-function swapFeaturePriority(featureType: MinerFeatureType, controllerId: string, direction: 'up' | 'down') {
-  const group = featuresByType.value.get(featureType);
-  if (!group || group.length < 2) return;
-  const currentIdx = group.findIndex((f) => f.controller_id === controllerId);
-  if (currentIdx === -1) return;
+// Move a controller up (higher priority) or down within a given feature type
+function moveFeature(featureType: MinerFeatureType, controllerId: string, direction: 'up' | 'down') {
   // group is sorted descending by priority: index 0 = highest
-  const neighborIdx = direction === 'up' ? currentIdx - 1 : currentIdx + 1;
-  if (neighborIdx < 0 || neighborIdx >= group.length) return;
-  const currentPriority = group[currentIdx].priority;
-  const neighborPriority = group[neighborIdx].priority;
-  updateFeaturePriority(featureType, controllerId, neighborPriority);
-  updateFeaturePriority(featureType, group[neighborIdx].controller_id, currentPriority);
+  const group = featuresByType.value.get(featureType) ?? [];
+  const from = group.findIndex((f) => f.controller_id === controllerId);
+  const to = direction === 'up' ? from - 1 : from + 1;
+  if (from === -1 || to < 0 || to >= group.length) return;
+
+  const reordered = [...group];
+  [reordered[from], reordered[to]] = [reordered[to], reordered[from]];
+
+  // Keep the existing priorities in place, lowering ties (features all start at
+  // the same priority) so that the new order is always reflected by the values.
+  let previous = 101;
+  reordered.forEach((feature, i) => {
+    previous = Math.max(Math.min(group[i].priority, previous - 1), group.length - i);
+    updateFeaturePriority(featureType, feature.controller_id, previous);
+  });
 }
 
 // Check if features have been modified
@@ -694,7 +698,7 @@ function handleSave() {
                       class="btn btn-ghost btn-xs btn-square min-h-0 h-5 w-5"
                       :class="{ 'invisible': !(features.length > 1 && features[features.length - 1].controller_id === feature.controller_id) }"
                       :disabled="!feature.enabled"
-                      @click="swapFeaturePriority(feature.feature_type, feature.controller_id, 'up')"
+                      @click="moveFeature(feature.feature_type, feature.controller_id, 'up')"
                       title="Increase priority"
                     >
                       <PhCaretUp :size="12" />
@@ -713,7 +717,7 @@ function handleSave() {
                       class="btn btn-ghost btn-xs btn-square min-h-0 h-5 w-5"
                       :class="{ 'invisible': !(features.length > 1 && features[0].controller_id === feature.controller_id) }"
                       :disabled="!feature.enabled"
-                      @click="swapFeaturePriority(feature.feature_type, feature.controller_id, 'down')"
+                      @click="moveFeature(feature.feature_type, feature.controller_id, 'down')"
                       title="Decrease priority"
                     >
                       <PhCaretDown :size="12" />
