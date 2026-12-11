@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - The Home Assistant service reads the entity registry and the config entries over the WebSocket API, opened only on demand and cached for a minute. If the WebSocket API is unavailable nothing is detected and everything else works as before.
   - The external service entities endpoint now reports, when known, the integration of each entity, its key within the integration and its config entry.
   - New endpoint `GET /api/v1/forecast-providers/types/{adapter_type}/suggested-configs?external_service_id=...`: one ready-made configuration per Forecast.Solar plane, with the entity of each forecast field matched by its integration key (so renamed or translated entity ids still match) and the unit of measure taken from the entity.
+- **Home Mining Italia performance tracker**: current and 24h average hashrate and per-worker statistics from the [Home Mining Italia](https://solo.homeminingitalia.org) solo pool. Only the Bitcoin address is required (#64).
 
 ### Changed
 
@@ -58,7 +59,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Climate zones can be attached to an optimization unit; the optimizer collects per-zone readings and exposes the thermal state to the rule engine, so policies can drive mining toward the target temperature
   - Example "Solar Surplus Room Heating" policy
   - Frontend: climate zones/monitors management and a climate dashboard
-- **Home Mining Italia performance tracker**: current and 24h average hashrate and per-worker statistics from the [Home Mining Italia](https://solo.homeminingitalia.org) solo pool. Only the Bitcoin address is required (#64).
 
 ### Changed
 
