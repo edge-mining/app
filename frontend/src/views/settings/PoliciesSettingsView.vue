@@ -6,6 +6,7 @@ import PolicyFormModal from "../../components/policies/PolicyFormModal.vue";
 import RuleConditionBuilder from "../../components/policies/RuleConditionBuilder.vue";
 import ConfirmDialog from "../../components/ConfirmDialog.vue";
 import ResourceId from "../../components/ResourceId.vue";
+import EdgeToggle from "../../components/EdgeToggle.vue";
 import type {
   OptimizationPolicy,
   AutomationRule,
@@ -539,22 +540,22 @@ const filteredAvailableRules = computed(() => {
     <div class="card-body">
       <div class="space-y-6">
         <!-- Stats Cards -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
-          <div class="stat-card bg-neutral-800/80 border border-base-300/40 rounded-xl p-3 sm:p-4 min-w-0">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+          <div class="stat-card bg-base-200 border border-base-300/40 rounded-xl p-3 sm:p-4 min-w-0">
             <div class="stat-value text-primary flex items-center gap-2">
               {{ stats.totalPolicies }}
               <PhGitBranch :size="20" class="opacity-60" />
             </div>
             <div class="stat-label">Policies</div>
           </div>
-          <div class="stat-card bg-neutral-800/80 border border-base-300/40 rounded-xl p-3 sm:p-4 min-w-0">
+          <div class="stat-card bg-base-200 border border-base-300/40 rounded-xl p-3 sm:p-4 min-w-0">
             <div class="stat-value text-base-content flex items-center gap-2">
               {{ stats.totalRules }}
               <PhListChecks :size="20" class="opacity-40" />
             </div>
             <div class="stat-label">Total Rules</div>
           </div>
-          <div class="stat-card bg-neutral-800/80 border border-base-300/40 rounded-xl p-3 sm:p-4 min-w-0">
+          <div class="stat-card bg-base-200 border border-base-300/40 rounded-xl p-3 sm:p-4 min-w-0">
             <div class="flex gap-4 items-center min-h-[2rem] sm:min-h-[2.25rem]">
               <div class="flex items-center gap-1.5">
                 <PhPlay :size="16" class="text-primary" weight="fill" />
@@ -567,7 +568,7 @@ const filteredAvailableRules = computed(() => {
             </div>
             <div class="stat-label">Start / Stop</div>
           </div>
-          <div class="stat-card bg-neutral-800/80 border border-base-300/40 rounded-xl p-3 sm:p-4 min-w-0">
+          <div class="stat-card bg-base-200 border border-base-300/40 rounded-xl p-3 sm:p-4 min-w-0">
             <div class="stat-value text-primary flex items-center gap-2">
               {{ stats.enabledRules }}
               <PhCheckCircle :size="20" class="opacity-60" />
@@ -627,8 +628,8 @@ const filteredAvailableRules = computed(() => {
   </div>
 
   <!-- Rules Management Modal -->
-  <dialog :class="['modal', { 'modal-open': showRulesModal }]">
-    <div v-if="selectedPolicy" class="modal-box max-w-4xl bg-base-100 border border-base-300/60 p-0 overflow-hidden">
+  <Teleport to="body"><dialog :class="['modal', { 'modal-open': showRulesModal }]">
+    <div v-if="selectedPolicy" class="modal-box max-w-4xl bg-base-200 border border-base-300/70 p-0 overflow-hidden">
       <!-- Modal Header -->
       <div class="px-6 pt-6 pb-4 border-b border-base-300/40">
         <div class="flex items-start justify-between gap-4">
@@ -668,7 +669,7 @@ const filteredAvailableRules = computed(() => {
       <!-- Tab Switcher -->
       <div class="px-6 pt-4">
         <div class="relative flex bg-base-200/60 rounded-lg p-1 gap-1">
-          <!-- Sliding indicator -->
+          <!-- Sliding indicator for the active tab -->
           <div
             class="tab-indicator absolute top-1 bottom-1 rounded-md transition-all duration-300 ease-in-out"
             :class="activeRuleTab === 'start'
@@ -714,32 +715,33 @@ const filteredAvailableRules = computed(() => {
             <div
               v-for="(rule, idx) in selectedPolicy.start_rules"
               :key="rule.id"
-              class="rule-card group/rule flex items-center gap-3 rounded-lg border border-base-300/40 p-3 transition-all duration-200 hover:border-primary/30 hover:bg-primary/5"
+              class="rule-card group/rule flex flex-col sm:flex-row sm:items-center gap-3 rounded-lg border border-base-300/40 p-3 transition-all duration-200 hover:border-primary/30 hover:bg-primary/5"
             >
-              <!-- Toggle -->
-              <div class="flex-shrink-0">
-                <input
-                  type="checkbox"
-                  class="toggle toggle-success toggle-sm"
-                  :checked="rule.enabled"
-                  @change="handleToggleRuleEnabled(rule)"
-                  title="Toggle rule enabled/disabled"
-                />
-              </div>
-
-              <!-- Rule Info -->
-              <div class="flex-1 min-w-0">
-                <div class="flex items-center gap-2">
-                  <span class="font-semibold text-sm text-base-content truncate">{{ rule.name }}</span>
-                  <ResourceId v-if="rule.id" :id="rule.id" />
+              <!-- Toggle + Rule Info -->
+              <div class="flex items-start gap-3 flex-1 min-w-0">
+                <div class="flex-shrink-0 pt-0.5">
+                  <EdgeToggle
+                    size="sm"
+                    color="success"
+                    :model-value="rule.enabled"
+                    title="Toggle rule enabled/disabled"
+                    @update:model-value="handleToggleRuleEnabled(rule)"
+                  />
                 </div>
-                <p class="text-xs text-base-content/40 truncate mt-0.5">
-                  {{ rule.description || 'No description' }}
-                </p>
+                <div class="min-w-0 flex-1">
+                  <div class="flex flex-col items-start gap-0.5 sm:flex-row sm:items-center sm:gap-2">
+                    <span class="font-semibold text-sm text-base-content break-words sm:truncate">{{ rule.name }}</span>
+                    <ResourceId v-if="rule.id" :id="rule.id" />
+                  </div>
+                  <p class="text-xs text-base-content/40 mt-0.5 break-words sm:truncate">
+                    {{ rule.description || 'No description' }}
+                  </p>
+                </div>
               </div>
 
-              <!-- Status indicator -->
-              <div class="flex-shrink-0">
+              <!-- Controls: status + priority + actions (always visible on mobile) -->
+              <div class="flex items-center gap-2 flex-shrink-0 justify-between sm:justify-end border-t border-base-300/30 pt-2 sm:border-t-0 sm:pt-0">
+                <!-- Status indicator -->
                 <span
                   v-if="rule.enabled"
                   class="badge badge-sm bg-primary/20 text-primary border-0 gap-1"
@@ -751,53 +753,53 @@ const filteredAvailableRules = computed(() => {
                   <PhLightningSlash :size="10" />
                   Disabled
                 </span>
-              </div>
 
-              <!-- Priority with arrows -->
-              <div class="flex items-center gap-0.5 flex-shrink-0">
-                <button
-                  v-if="idx > 0"
-                  class="btn btn-ghost btn-xs btn-square opacity-0 group-hover/rule:opacity-100 transition-opacity hover:bg-primary/20"
-                  title="Increase priority"
-                  @click.stop="handleChangePriority(rule, 1)"
-                >
-                  <PhCaretUp :size="14" class="text-amber-400/70" />
-                </button>
-                <div class="w-5" v-else></div>
-                <div
-                  class="flex items-center gap-1 rounded-md bg-base-200/60 px-2 py-1 text-xs font-mono"
-                  :title="`Priority: ${rule.priority ?? 0}`"
-                >
-                  <PhLightning :size="12" class="text-amber-400/70" />
-                  <span class="text-base-content/60">{{ rule.priority ?? 0 }}</span>
+                <!-- Priority with arrows -->
+                <div class="flex items-center gap-0.5">
+                  <button
+                    v-if="idx > 0"
+                    class="btn btn-ghost btn-xs btn-square opacity-100 sm:opacity-0 sm:group-hover/rule:opacity-100 transition-opacity hover:bg-primary/20"
+                    title="Increase priority"
+                    @click.stop="handleChangePriority(rule, 1)"
+                  >
+                    <PhCaretUp :size="14" class="text-amber-400/70" />
+                  </button>
+                  <div class="w-5" v-else></div>
+                  <div
+                    class="flex items-center gap-1 rounded-md bg-base-200/60 px-2 py-1 text-xs font-mono"
+                    :title="`Priority: ${rule.priority ?? 0}`"
+                  >
+                    <PhLightning :size="12" class="text-amber-400/70" />
+                    <span class="text-base-content/60">{{ rule.priority ?? 0 }}</span>
+                  </div>
+                  <button
+                    v-if="idx < (selectedPolicy.start_rules?.length ?? 0) - 1"
+                    class="btn btn-ghost btn-xs btn-square opacity-100 sm:opacity-0 sm:group-hover/rule:opacity-100 transition-opacity hover:bg-primary/20"
+                    title="Decrease priority"
+                    @click.stop="handleChangePriority(rule, -1)"
+                  >
+                    <PhCaretDown :size="14" class="text-amber-400/70" />
+                  </button>
+                  <div class="w-5" v-else></div>
                 </div>
-                <button
-                  v-if="idx < (selectedPolicy.start_rules?.length ?? 0) - 1"
-                  class="btn btn-ghost btn-xs btn-square opacity-0 group-hover/rule:opacity-100 transition-opacity hover:bg-primary/20"
-                  title="Decrease priority"
-                  @click.stop="handleChangePriority(rule, -1)"
-                >
-                  <PhCaretDown :size="14" class="text-amber-400/70" />
-                </button>
-                <div class="w-5" v-else></div>
-              </div>
 
-              <!-- Actions -->
-              <div class="flex gap-1 opacity-0 group-hover/rule:opacity-100 transition-opacity flex-shrink-0">
-                <button
-                  class="btn btn-ghost btn-sm btn-square hover:bg-primary/20"
-                  title="Edit rule"
-                  @click="handleEditRule(rule, 'start')"
-                >
-                  <PhPencil :size="14" class="text-primary" />
-                </button>
-                <button
-                  class="btn btn-ghost btn-sm btn-square hover:bg-error/20"
-                  title="Delete rule"
-                  @click="requestDeleteRule(rule)"
-                >
-                  <PhTrash :size="14" class="text-error" />
-                </button>
+                <!-- Actions -->
+                <div class="flex gap-1 opacity-100 sm:opacity-0 sm:group-hover/rule:opacity-100 transition-opacity">
+                  <button
+                    class="btn btn-ghost btn-sm btn-square hover:bg-primary/20"
+                    title="Edit rule"
+                    @click="handleEditRule(rule, 'start')"
+                  >
+                    <PhPencil :size="14" class="text-primary" />
+                  </button>
+                  <button
+                    class="btn btn-ghost btn-sm btn-square hover:bg-error/20"
+                    title="Delete rule"
+                    @click="requestDeleteRule(rule)"
+                  >
+                    <PhTrash :size="14" class="text-error" />
+                  </button>
+                </div>
               </div>
             </div>
           </template>
@@ -818,32 +820,33 @@ const filteredAvailableRules = computed(() => {
             <div
               v-for="(rule, idx) in selectedPolicy.stop_rules"
               :key="rule.id"
-              class="rule-card group/rule flex items-center gap-3 rounded-lg border border-base-300/40 p-3 transition-all duration-200 hover:border-rose-300/30 hover:bg-rose-300/5"
+              class="rule-card group/rule flex flex-col sm:flex-row sm:items-center gap-3 rounded-lg border border-base-300/40 p-3 transition-all duration-200 hover:border-rose-300/30 hover:bg-rose-300/5"
             >
-              <!-- Toggle -->
-              <div class="flex-shrink-0">
-                <input
-                  type="checkbox"
-                  class="toggle toggle-error toggle-sm"
-                  :checked="rule.enabled"
-                  @change="handleToggleRuleEnabled(rule)"
-                  title="Toggle rule enabled/disabled"
-                />
-              </div>
-
-              <!-- Rule Info -->
-              <div class="flex-1 min-w-0">
-                <div class="flex items-center gap-2">
-                  <span class="font-semibold text-sm text-base-content truncate">{{ rule.name }}</span>
-                  <ResourceId v-if="rule.id" :id="rule.id" />
+              <!-- Toggle + Rule Info -->
+              <div class="flex items-start gap-3 flex-1 min-w-0">
+                <div class="flex-shrink-0 pt-0.5">
+                  <EdgeToggle
+                    size="sm"
+                    color="error"
+                    :model-value="rule.enabled"
+                    title="Toggle rule enabled/disabled"
+                    @update:model-value="handleToggleRuleEnabled(rule)"
+                  />
                 </div>
-                <p class="text-xs text-base-content/40 truncate mt-0.5">
-                  {{ rule.description || 'No description' }}
-                </p>
+                <div class="min-w-0 flex-1">
+                  <div class="flex flex-col items-start gap-0.5 sm:flex-row sm:items-center sm:gap-2">
+                    <span class="font-semibold text-sm text-base-content break-words sm:truncate">{{ rule.name }}</span>
+                    <ResourceId v-if="rule.id" :id="rule.id" />
+                  </div>
+                  <p class="text-xs text-base-content/40 mt-0.5 break-words sm:truncate">
+                    {{ rule.description || 'No description' }}
+                  </p>
+                </div>
               </div>
 
-              <!-- Status indicator -->
-              <div class="flex-shrink-0">
+              <!-- Controls: status + priority + actions (always visible on mobile) -->
+              <div class="flex items-center gap-2 flex-shrink-0 justify-between sm:justify-end border-t border-base-300/30 pt-2 sm:border-t-0 sm:pt-0">
+                <!-- Status indicator -->
                 <span
                   v-if="rule.enabled"
                   class="badge badge-sm bg-rose-300/20 text-rose-300 border-0 gap-1"
@@ -855,53 +858,53 @@ const filteredAvailableRules = computed(() => {
                   <PhLightningSlash :size="10" />
                   Disabled
                 </span>
-              </div>
 
-              <!-- Priority with arrows -->
-              <div class="flex items-center gap-0.5 flex-shrink-0">
-                <button
-                  v-if="idx > 0"
-                  class="btn btn-ghost btn-xs btn-square opacity-0 group-hover/rule:opacity-100 transition-opacity hover:bg-rose-300/20"
-                  title="Increase priority"
-                  @click.stop="handleChangePriority(rule, 1)"
-                >
-                  <PhCaretUp :size="14" class="text-amber-400/70" />
-                </button>
-                <div class="w-5" v-else></div>
-                <div
-                  class="flex items-center gap-1 rounded-md bg-base-200/60 px-2 py-1 text-xs font-mono"
-                  :title="`Priority: ${rule.priority ?? 0}`"
-                >
-                  <PhLightning :size="12" class="text-amber-400/70" />
-                  <span class="text-base-content/60">{{ rule.priority ?? 0 }}</span>
+                <!-- Priority with arrows -->
+                <div class="flex items-center gap-0.5">
+                  <button
+                    v-if="idx > 0"
+                    class="btn btn-ghost btn-xs btn-square opacity-100 sm:opacity-0 sm:group-hover/rule:opacity-100 transition-opacity hover:bg-rose-300/20"
+                    title="Increase priority"
+                    @click.stop="handleChangePriority(rule, 1)"
+                  >
+                    <PhCaretUp :size="14" class="text-amber-400/70" />
+                  </button>
+                  <div class="w-5" v-else></div>
+                  <div
+                    class="flex items-center gap-1 rounded-md bg-base-200/60 px-2 py-1 text-xs font-mono"
+                    :title="`Priority: ${rule.priority ?? 0}`"
+                  >
+                    <PhLightning :size="12" class="text-amber-400/70" />
+                    <span class="text-base-content/60">{{ rule.priority ?? 0 }}</span>
+                  </div>
+                  <button
+                    v-if="idx < (selectedPolicy.stop_rules?.length ?? 0) - 1"
+                    class="btn btn-ghost btn-xs btn-square opacity-100 sm:opacity-0 sm:group-hover/rule:opacity-100 transition-opacity hover:bg-rose-300/20"
+                    title="Decrease priority"
+                    @click.stop="handleChangePriority(rule, -1)"
+                  >
+                    <PhCaretDown :size="14" class="text-amber-400/70" />
+                  </button>
+                  <div class="w-5" v-else></div>
                 </div>
-                <button
-                  v-if="idx < (selectedPolicy.stop_rules?.length ?? 0) - 1"
-                  class="btn btn-ghost btn-xs btn-square opacity-0 group-hover/rule:opacity-100 transition-opacity hover:bg-rose-300/20"
-                  title="Decrease priority"
-                  @click.stop="handleChangePriority(rule, -1)"
-                >
-                  <PhCaretDown :size="14" class="text-amber-400/70" />
-                </button>
-                <div class="w-5" v-else></div>
-              </div>
 
-              <!-- Actions -->
-              <div class="flex gap-1 opacity-0 group-hover/rule:opacity-100 transition-opacity flex-shrink-0">
-                <button
-                  class="btn btn-ghost btn-sm btn-square hover:bg-primary/20"
-                  title="Edit rule"
-                  @click="handleEditRule(rule, 'stop')"
-                >
-                  <PhPencil :size="14" class="text-primary" />
-                </button>
-                <button
-                  class="btn btn-ghost btn-sm btn-square hover:bg-error/20"
-                  title="Delete rule"
-                  @click="requestDeleteRule(rule)"
-                >
-                  <PhTrash :size="14" class="text-error" />
-                </button>
+                <!-- Actions -->
+                <div class="flex gap-1 opacity-100 sm:opacity-0 sm:group-hover/rule:opacity-100 transition-opacity">
+                  <button
+                    class="btn btn-ghost btn-sm btn-square hover:bg-primary/20"
+                    title="Edit rule"
+                    @click="handleEditRule(rule, 'stop')"
+                  >
+                    <PhPencil :size="14" class="text-primary" />
+                  </button>
+                  <button
+                    class="btn btn-ghost btn-sm btn-square hover:bg-error/20"
+                    title="Delete rule"
+                    @click="requestDeleteRule(rule)"
+                  >
+                    <PhTrash :size="14" class="text-error" />
+                  </button>
+                </div>
               </div>
             </div>
           </template>
@@ -944,7 +947,7 @@ const filteredAvailableRules = computed(() => {
     <form method="dialog" class="modal-backdrop bg-black/50">
       <button @click="closeRulesModal">close</button>
     </form>
-  </dialog>
+  </dialog></Teleport>
 
   <!-- Rule Delete Confirmation -->
   <ConfirmDialog
@@ -958,8 +961,8 @@ const filteredAvailableRules = computed(() => {
   />
 
   <!-- Rule Add/Edit Modal -->
-  <dialog :class="['modal', { 'modal-open': showRuleEditModal }]">
-    <div v-if="activeRule" class="modal-box max-w-6xl bg-base-100 border border-base-300/60 p-0 overflow-hidden flex flex-col max-h-[85vh]">
+  <Teleport to="body"><dialog :class="['modal', { 'modal-open': showRuleEditModal }]">
+    <div v-if="activeRule" class="modal-box max-w-6xl bg-base-200 border border-base-300/70 p-0 overflow-hidden flex flex-col max-h-[85vh]">
       <!-- Header -->
       <div class="px-6 pt-6 pb-4 border-b border-base-300/40 flex-shrink-0">
         <div class="flex items-center justify-between">
@@ -1057,15 +1060,12 @@ const filteredAvailableRules = computed(() => {
 
               <!-- Enabled Toggle -->
               <div class="flex items-center justify-between md:justify-start md:gap-6 bg-base-300/30 rounded-lg px-4 py-3">
-                <label class="cursor-pointer flex items-center gap-3">
-                  <input
-                    v-model="activeRule.enabled"
-                    type="checkbox"
-                    class="toggle"
-                    :class="currentRuleType === 'start' ? 'toggle-success' : 'toggle-error'"
-                  />
+                <EdgeToggle
+                  v-model="activeRule.enabled"
+                  :color="currentRuleType === 'start' ? 'success' : 'error'"
+                >
                   <span class="font-medium">Enabled</span>
-                </label>
+                </EdgeToggle>
               </div>
             </div>
           </div>
@@ -1155,11 +1155,11 @@ const filteredAvailableRules = computed(() => {
     <form method="dialog" class="modal-backdrop bg-black/50">
       <button @click="cancelRuleModal">close</button>
     </form>
-  </dialog>
+  </dialog></Teleport>
 
   <!-- Copy From Rule Modal -->
-  <dialog :class="['modal', { 'modal-open': showCopyFromModal }]">
-    <div class="modal-box max-w-4xl bg-base-100 border border-base-300/60 p-0 overflow-hidden flex flex-col max-h-[80vh]">
+  <Teleport to="body"><dialog :class="['modal', { 'modal-open': showCopyFromModal }]">
+    <div class="modal-box max-w-4xl bg-base-200 border border-base-300/70 p-0 overflow-hidden flex flex-col max-h-[80vh]">
       <!-- Header -->
       <div class="px-6 pt-6 pb-4 border-b border-base-300/40 flex-shrink-0">
         <div class="flex items-center justify-between">
@@ -1190,11 +1190,11 @@ const filteredAvailableRules = computed(() => {
                 </template>
               </span>
             </div>
-            <label class="cursor-pointer flex items-center gap-2 flex-shrink-0">
+            <div class="flex items-center gap-2 flex-shrink-0">
               <span class="text-xs text-base-content/50">Conditions only</span>
-              <input v-model="copyOnlyConditions" type="checkbox" class="toggle toggle-primary toggle-xs"
+              <EdgeToggle v-model="copyOnlyConditions" size="xs" color="primary"
                 title="Toggle between copying all rule settings or only conditions" />
-            </label>
+            </div>
           </div>
 
           <!-- Search -->
@@ -1318,11 +1318,11 @@ const filteredAvailableRules = computed(() => {
     <form method="dialog" class="modal-backdrop bg-black/50">
       <button @click="closeCopyFromModal">close</button>
     </form>
-  </dialog>
+  </dialog></Teleport>
 
   <!-- Policy Check Result Modal -->
-  <dialog class="modal" :class="{ 'modal-open': showCheckModal }">
-    <div v-if="checkResult" class="modal-box max-w-2xl bg-base-100 border border-base-300/60">
+  <Teleport to="body"><dialog class="modal" :class="{ 'modal-open': showCheckModal }">
+    <div v-if="checkResult" class="modal-box max-w-2xl bg-base-200 border border-base-300/70">
       <!-- Header -->
       <div class="flex items-center justify-between mb-6">
         <div class="flex items-center gap-3">
@@ -1417,7 +1417,7 @@ const filteredAvailableRules = computed(() => {
     <form method="dialog" class="modal-backdrop bg-black/50">
       <button @click="closeCheckModal">close</button>
     </form>
-  </dialog>
+  </dialog></Teleport>
 </template>
 
 <style scoped>

@@ -24,6 +24,7 @@ from edge_mining.domain.performance.value_objects import (
 from edge_mining.shared.adapter_configs.performance import (
     MiningPerformanceTrackerBraiinsPoolConfig,
     MiningPerformanceTrackerDummyConfig,
+    MiningPerformanceTrackerHomeMiningItaliaConfig,
     MiningPerformanceTrackerOceanConfig,
 )
 from edge_mining.shared.adapter_maps.performance import (
@@ -312,17 +313,54 @@ class BraiinsPoolMiningPerformanceTrackerConfigSchema(BaseModel):
         validate_assignment = True
 
 
+class HomeMiningItaliaMiningPerformanceTrackerConfigSchema(BaseModel):
+    """Schema for the Home Mining Italia performance tracker configuration."""
+
+    bitcoin_address: str = Field(..., description="Bitcoin address used to mine on Home Mining Italia")
+    api_base_url: str = Field(
+        default="https://solo.homeminingitalia.org",
+        description="Base URL for the Home Mining Italia public API",
+    )
+    request_timeout_seconds: int = Field(default=10, ge=1, description="HTTP request timeout in seconds")
+
+    @field_validator("bitcoin_address")
+    @classmethod
+    def validate_bitcoin_address(cls, v: str) -> str:
+        """Bitcoin address must not be blank."""
+        v = v.strip()
+        if not v:
+            raise ValueError("bitcoin_address cannot be empty")
+        return v
+
+    @field_validator("api_base_url")
+    @classmethod
+    def validate_api_base_url(cls, v: str) -> str:
+        """Base URL must not be blank."""
+        v = v.strip()
+        if not v:
+            raise ValueError("api_base_url cannot be empty")
+        return v
+
+    class Config:
+        """Pydantic configuration."""
+
+        use_enum_values = True
+        validate_assignment = True
+
+
 MINING_PERFORMANCE_TRACKER_CONFIG_SCHEMA_MAP: Dict[
     type[MiningPerformanceTrackerConfig],
     Union[
         type[DummyMiningPerformanceTrackerConfigSchema],
         type[OceanMiningPerformanceTrackerConfigSchema],
         type[BraiinsPoolMiningPerformanceTrackerConfigSchema],
+        type[HomeMiningItaliaMiningPerformanceTrackerConfigSchema],
     ],
 ] = {
     MiningPerformanceTrackerDummyConfig: DummyMiningPerformanceTrackerConfigSchema,
     MiningPerformanceTrackerOceanConfig: OceanMiningPerformanceTrackerConfigSchema,
     MiningPerformanceTrackerBraiinsPoolConfig: BraiinsPoolMiningPerformanceTrackerConfigSchema,
+    MiningPerformanceTrackerHomeMiningItaliaConfig: HomeMiningItaliaMiningPerformanceTrackerConfigSchema,
 }
 
 

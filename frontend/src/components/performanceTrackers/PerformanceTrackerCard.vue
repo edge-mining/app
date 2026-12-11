@@ -17,6 +17,7 @@ import {
   PhBracketsCurly,
   PhGraph,
   PhLightning,
+  PhHouse,
   PhWifiHigh,
 } from "@phosphor-icons/vue";
 import ConfirmDialog from "../ConfirmDialog.vue";
@@ -84,6 +85,15 @@ const adapterConfig = computed(() => {
         gradient: "hover:from-amber-500/20 hover:to-orange-500/10",
         iconColor: "text-amber-400",
         accentBorder: "border-l-base-300/50 hover:border-l-amber-500",
+      },
+    },
+    home_mining_italia: {
+      icon: PhHouse,
+      badgeClass: "bg-violet-500/20 text-violet-400",
+      styleConfig: {
+        gradient: "hover:from-violet-500/20 hover:to-purple-500/10",
+        iconColor: "text-violet-400",
+        accentBorder: "border-l-base-300/50 hover:border-l-violet-500",
       },
     },
   };

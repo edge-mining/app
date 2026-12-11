@@ -67,20 +67,22 @@ import { computed } from "vue";
     <!-- Header -->
     <div class="flex items-start justify-between p-4 pb-3">
       <div class="flex items-center gap-3">
-        <!-- Icon Container -->
-        <div
-          class="relative flex h-12 w-12 items-center justify-center rounded-xl backdrop-blur-sm"
-          :class="mergedStyle.iconBgColor"
-        >
-          <slot name="icon">
-            <component
-              v-if="icon"
-              :is="icon"
-              :size="iconSize"
-              weight="duotone"
-              :class="mergedStyle.iconColor"
-            />
-          </slot>
+        <!-- Icon Container (chip + pulse kept outside the chip) -->
+        <div class="relative flex-shrink-0">
+          <div
+            class="rounded-xl flex h-12 w-12 items-center justify-center"
+            :class="mergedStyle.iconBgColor"
+          >
+            <slot name="icon">
+              <component
+                v-if="icon"
+                :is="icon"
+                :size="iconSize"
+                weight="duotone"
+                :class="mergedStyle.iconColor"
+              />
+            </slot>
+          </div>
           <!-- Optional pulse indicator -->
           <span v-if="pulse" class="absolute -top-1 -right-1 h-3 w-3">
             <span
@@ -108,7 +110,7 @@ import { computed } from "vue";
       </div>
 
       <!-- Actions -->
-      <div class="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+      <div class="flex gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
         <slot name="actions"></slot>
       </div>
     </div>
@@ -127,6 +129,9 @@ import { computed } from "vue";
 
 <style scoped>
 .edge-mining-card {
-  background-color: oklch(28% 0 0 / 0.8);
+  background-color: var(--color-base-200);
+  box-shadow:
+    0 1px 2px oklch(0% 0 0 / 0.28),
+    0 4px 16px oklch(0% 0 0 / 0.22);
 }
 </style>
