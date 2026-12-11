@@ -23,6 +23,7 @@ import {
 } from "@phosphor-icons/vue";
 import type { MinerFeature } from "../../core/models/miner";
 import { formatType } from "../../core/utils/formatters";
+import EdgeToggle from "../EdgeToggle.vue";
 
 const props = defineProps<{
   open: boolean;
@@ -464,8 +465,8 @@ function handleSave() {
 </script>
 
 <template>
-  <dialog class="modal" :class="{ 'modal-open': open }">
-    <div class="modal-box max-w-2xl bg-base-100 border border-base-300/60">
+  <Teleport to="body"><dialog class="modal" :class="{ 'modal-open': open }">
+    <div class="modal-box max-w-2xl bg-base-200 border border-base-300/70">
       <!-- Header -->
       <div class="flex items-center justify-between mb-6">
         <div class="flex items-center gap-3">
@@ -637,7 +638,7 @@ function handleSave() {
             <div
               v-for="[featureType, features] in featuresByType"
               :key="featureType"
-              class="bg-base-200/30 rounded-lg px-3 py-2.5"
+              class="bg-base-100 border border-base-300/50 rounded-lg px-3 py-2.5 transition-all duration-200 hover:border-primary/40 hover:bg-primary/5"
             >
               <!-- Feature Type Header -->
               <div class="flex items-center gap-2 mb-1.5">
@@ -720,11 +721,11 @@ function handleSave() {
                   </div>
 
                   <!-- Enable/disable toggle -->
-                  <input
-                    type="checkbox"
-                    class="toggle toggle-xs toggle-primary"
-                    :checked="feature.enabled"
-                    @change="toggleFeatureEnabled(feature.feature_type, feature.controller_id)"
+                  <EdgeToggle
+                    size="xs"
+                    color="primary"
+                    :model-value="feature.enabled"
+                    @update:model-value="toggleFeatureEnabled(feature.feature_type, feature.controller_id)"
                   />
 
                   <!-- Role badge -->
@@ -872,7 +873,7 @@ function handleSave() {
     <form method="dialog" class="modal-backdrop bg-black/60" @click="handleClose">
       <button>close</button>
     </form>
-  </dialog>
+  </dialog></Teleport>
 </template>
 
 <style scoped>

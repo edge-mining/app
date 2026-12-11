@@ -25,7 +25,7 @@ function handleCancel() {
 </script>
 
 <template>
-  <dialog :class="['modal', { 'modal-open': props.open }]">
+  <Teleport to="body"><dialog :class="['modal', { 'modal-open': props.open }]">
     <div class="modal-box">
       <h3 class="font-bold text-lg flex items-center gap-2">
         <PhWarning
@@ -56,5 +56,5 @@ function handleCancel() {
     <form method="dialog" class="modal-backdrop">
       <button @click="handleCancel">close</button>
     </form>
-  </dialog>
+  </dialog></Teleport>
 </template>

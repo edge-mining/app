@@ -4,6 +4,7 @@ export const MiningPerformanceTrackerAdapter = {
   DUMMY: "dummy",
   OCEAN: "ocean",
   BRAIINS_POOL: "braiins_pool",
+  HOME_MINING_ITALIA: "home_mining_italia",
 } as const;
 
 export type MiningPerformanceTrackerAdapter =

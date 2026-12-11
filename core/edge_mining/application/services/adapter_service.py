@@ -45,6 +45,9 @@ from edge_mining.adapters.domain.performance.trackers.braiins_pool import (
     BraiinsPoolMiningPerformanceTrackerFactory,
 )
 from edge_mining.adapters.domain.performance.trackers.dummy import DummyMiningPerformanceTrackerFactory
+from edge_mining.adapters.domain.performance.trackers.home_mining_italia import (
+    HomeMiningItaliaMiningPerformanceTrackerFactory,
+)
 from edge_mining.adapters.domain.performance.trackers.ocean import OceanMiningPerformanceTrackerFactory
 from edge_mining.adapters.infrastructure.homeassistant.homeassistant_api import ServiceHomeAssistantAPIFactory
 from edge_mining.adapters.infrastructure.rule_engine.factory import RuleEngineFactory
@@ -671,6 +674,9 @@ class AdapterService(AdapterServiceInterface):
             elif tracker.adapter_type == MiningPerformanceTrackerAdapter.BRAIINS_POOL:
                 # --- Braiins Pool Tracker ---
                 tracker_factory = BraiinsPoolMiningPerformanceTrackerFactory()
+            elif tracker.adapter_type == MiningPerformanceTrackerAdapter.HOME_MINING_ITALIA:
+                # --- Home Mining Italia Tracker ---
+                tracker_factory = HomeMiningItaliaMiningPerformanceTrackerFactory()
             else:
                 raise ValueError(f"Unsupported mining performance tracker adapter type: {tracker.adapter_type}")
 

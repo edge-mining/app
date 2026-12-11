@@ -39,15 +39,15 @@ function toggleMaximize() {
 </script>
 
 <template>
-  <div 
-    class="chart-panel rounded-xl border border-base-300/20 bg-base-100/30 backdrop-blur-sm overflow-hidden transition-all duration-300"
-    :class="{ 
-      'fixed inset-4 z-50 bg-base-100/95 shadow-2xl flex flex-col': isExpanded, 
-      'relative': !isExpanded 
+  <div
+    class="chart-panel rounded-box border border-base-300/50 bg-base-200 overflow-hidden transition-all duration-300"
+    :class="{
+      'fixed inset-4 z-50 shadow-2xl flex flex-col': isExpanded,
+      'relative': !isExpanded
     }"
   >
     <!-- Header -->
-    <div class="flex items-center justify-between px-4 py-3 border-b border-base-300/10 shrink-0">
+    <div class="flex items-center justify-between px-4 py-3 border-b border-base-300/40 shrink-0">
       <div class="flex items-center gap-2">
         <component :is="icon || PhChartLine" :size="16" :class="iconColor" />
         <span class="text-sm font-medium text-base-content/70">{{ title }}</span>
@@ -62,9 +62,9 @@ function toggleMaximize() {
             Live
           </span>
         </slot>
-        
+
         <!-- Toggle Miner Events -->
-        <button 
+        <button
           v-if="hasData && showMarkerToggle"
           @click="showMinerEvents = !showMinerEvents"
           class="flex items-center justify-center w-6 h-6 rounded hover:bg-base-content/10 transition-colors"
@@ -75,8 +75,8 @@ function toggleMaximize() {
         </button>
 
         <!-- Maximize Button (Desktop/Tablet) -->
-        <button 
-          v-if="maximizable" 
+        <button
+          v-if="maximizable"
           @click="toggleMaximize"
           class="hidden md:flex items-center justify-center w-6 h-6 rounded hover:bg-base-content/10 text-base-content/40 transition-colors"
           :title="isExpanded ? 'Minimize' : 'Maximize'"
@@ -87,8 +87,8 @@ function toggleMaximize() {
     </div>
 
     <!-- Chart Area -->
-    <div 
-      class="px-4 py-3 transition-all duration-300" 
+    <div
+      class="px-4 py-3 transition-all duration-300"
       :class="{ 'flex-1 min-h-0 h-0': isExpanded }"
       :style="!isExpanded ? { minHeight: `${chartHeight}px` } : {}"
     >
@@ -138,8 +138,11 @@ function toggleMaximize() {
 <style scoped>
 .chart-panel {
   transition: border-color 0.2s ease;
+  box-shadow:
+    0 1px 2px oklch(0% 0 0 / 0.25),
+    0 4px 16px oklch(0% 0 0 / 0.18);
 }
 .chart-panel:hover {
-  border-color: oklch(50% 0 0 / 0.25);
+  border-color: var(--color-base-300);
 }
 </style>

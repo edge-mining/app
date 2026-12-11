@@ -5,15 +5,25 @@
   --font-sans: "Plus Jakarta Sans", sans-serif;
 }
 
+/* Denser base scale (all rem-based sizing scales down slightly) */
+html {
+  font-size: 14.4px;
+}
+
 @plugin "daisyui/theme" {
   name: "edge";
   default: true;
   prefersdark: true;
   color-scheme: "dark";
+  /* Flat, unified surfaces (issue #32, matching the reference screenshot):
+     page/sidebar ~#212121, cards ~#282828, subtle borders. base-200 (cards)
+     sits only a hair above base-100 (page) so cards read as delineated by
+     their border, not by layering. base-300 = borders/dividers. */
   --color-base-100: oklch(25% 0 0);
-  --color-base-200: oklch(35% 0 0);
-  --color-base-300: oklch(50% 0 0);
+  --color-base-200: oklch(28% 0 0);
+  --color-base-300: oklch(34% 0 0);
   --color-base-content: #e8e8e8;
+  /* Brand palette (unchanged) */
   --color-primary: #beffa3;
   --color-primary-content: #0c0c0c;
   --color-secondary: #f4b860;
@@ -30,13 +40,13 @@
   --color-warning-content: #0c0c0c;
   --color-error: #fe5f55;
   --color-error-content: #0c0c0c;
-  --radius-selector: 2rem;
+  --radius-selector: 0.5rem;
   --radius-field: 0.5rem;
-  --radius-box: 0.5rem;
+  --radius-box: 0.75rem;
   --size-selector: 0.25rem;
   --size-field: 0.25rem;
   --border: 1px;
-  --depth: 0;
+  --depth: 1;
   --noise: 0;
 }
 
@@ -57,37 +67,96 @@
   text-overflow: ellipsis;
 }
 
-/* Card styling - refined dark theme */
+/* ---------------------------------------------------------------------------
+   Surfaces — layered dark theme.
+   Flat look: the outer content container (.card, used to wrap each view) shares
+   the page background (base-100) and is delineated only by its hairline border —
+   no jump from the page. Inner surfaces (.panel) and the small cards
+   (KPI/CRUD) sit a hair lighter on base-200.
+--------------------------------------------------------------------------- */
 .card {
-  @apply bg-base-100 border border-base-300/40 rounded-box;
+  @apply bg-base-100 border border-base-300/60;
+}
+.panel {
+  @apply bg-base-200 border border-base-300/60;
 }
 
-.card-header {
-  @apply px-5 pt-5 pb-3;
+.card-header,
+.panel-header {
+  @apply px-4 pt-4 pb-3;
 }
 
 .card-header h2,
-.card-header .card-title {
-  @apply text-lg font-semibold tracking-tight text-base-content m-0;
+.card-header .card-title,
+.panel-header h2,
+.panel-header .panel-title {
+  @apply text-base font-semibold tracking-tight text-base-content m-0;
 }
 
-.card-body {
-  @apply px-5 pb-5 pt-0;
+.card-body,
+.panel-body {
+  @apply px-4 pb-4 pt-0;
 }
 
-/* Modal styling - enhanced visibility */
+/* Dense section headings used across dashboards */
+.eyebrow {
+  @apply text-[11px] font-medium uppercase tracking-wider text-base-content/40;
+}
+
+.section-title {
+  @apply text-sm font-semibold tracking-tight text-base-content;
+}
+
+/* ---------------------------------------------------------------------------
+   Status badge — unified color-coded pill used for connection/health state.
+--------------------------------------------------------------------------- */
+.status-badge {
+  @apply inline-flex items-center gap-1.5 rounded-field border px-2 py-0.5 text-xs font-medium;
+}
+.status-badge-success {
+  @apply border-success/40 text-success bg-success/10;
+}
+.status-badge-warning {
+  @apply border-warning/40 text-warning bg-warning/10;
+}
+.status-badge-error {
+  @apply border-error/40 text-error bg-error/10;
+}
+.status-badge-info {
+  @apply border-info/40 text-info bg-info/10;
+}
+.status-badge-neutral {
+  @apply border-base-300 text-base-content/60 bg-base-100;
+}
+
+/* Round the custom surfaces that DaisyUI does not style itself */
+.panel {
+  @apply rounded-box;
+}
+
+/* Modal styling - layered surface with pronounced elevation */
 .modal-backdrop {
   background-color: oklch(0% 0 0 / 0.7);
   backdrop-filter: blur(4px);
 }
 
 .modal-box {
-  @apply bg-base-100 border border-base-300/60;
-  box-shadow: 
-    0 0 0 1px oklch(100% 0 0 / 0.05),
-    0 4px 6px -1px oklch(0% 0 0 / 0.3),
-    0 10px 15px -3px oklch(0% 0 0 / 0.4),
-    0 20px 25px -5px oklch(0% 0 0 / 0.3);
+  @apply bg-base-200 border border-base-300/70;
+  /* Fit the visible viewport on mobile (dvh excludes the browser chrome) so the
+     header/close button and the footer actions stay reachable while the body
+     scrolls. */
+  max-height: calc(100dvh - 2rem);
+}
+
+/* Modal footer action buttons: full width and stacked on mobile so nothing is
+   cut off; inline and auto-width from the sm breakpoint up. */
+.modal-footer > .btn {
+  width: 100%;
+}
+@media (min-width: 640px) {
+  .modal-footer > .btn {
+    width: auto;
+  }
 }
 
 .marquee-on-overflow {

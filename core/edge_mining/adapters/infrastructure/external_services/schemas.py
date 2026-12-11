@@ -21,6 +21,7 @@ from edge_mining.shared.adapter_maps.external_services import EXTERNAL_SERVICE_C
 from edge_mining.shared.external_services.common import ExternalServiceAdapter
 from edge_mining.shared.external_services.entities import ExternalService
 from edge_mining.shared.external_services.value_objects import (
+    ExternalServiceEntity,
     ExternalServiceLinkedEntities,
 )
 from edge_mining.shared.interfaces.config import ExternalServiceConfig
@@ -312,6 +313,35 @@ class ExternalServiceStatusSchema(BaseModel):
         json_encoders = {
             datetime: lambda v: v.isoformat(),
         }
+
+
+class ExternalServiceEntitySchema(BaseModel):
+    """Schema for an entity exposed by an external service."""
+
+    entity_id: str = Field(..., description="Identifier of the entity in the external service")
+    name: str = Field(..., description="Human readable name of the entity")
+    unit: Optional[str] = Field(default=None, description="Unit of measurement of the entity, if any")
+    integration: Optional[str] = Field(
+        default=None, description="Integration that provides the entity (e.g. forecast_solar), if known"
+    )
+    key: Optional[str] = Field(
+        default=None, description="Key of the entity within its integration (e.g. power_production_now), if known"
+    )
+    config_entry_id: Optional[str] = Field(
+        default=None, description="Configured instance of the integration the entity belongs to, if known"
+    )
+
+    @classmethod
+    def from_model(cls, entity: ExternalServiceEntity) -> "ExternalServiceEntitySchema":
+        """Create schema from an ExternalServiceEntity value object."""
+        return cls(
+            entity_id=entity.entity_id,
+            name=entity.name,
+            unit=entity.unit,
+            integration=entity.integration,
+            key=entity.key,
+            config_entry_id=entity.config_entry_id,
+        )
 
 
 EXTERNAL_SERVICE_CONFIG_SCHEMA_MAP: Dict[
