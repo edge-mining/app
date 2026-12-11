@@ -29,7 +29,7 @@ const workers = computed(() => pool.value?.workers || []);
 </script>
 
 <template>
-  <div class="rounded-xl border border-base-300/20 bg-base-100/30 backdrop-blur-sm overflow-hidden">
+  <div class="rounded-xl border border-base-300/50 bg-base-200 overflow-hidden">
     <div class="flex items-center justify-between px-4 py-3 border-b border-base-300/10">
       <div class="flex items-center gap-2">
         <PhUsersFour :size="16" class="text-sky-400" />
@@ -92,7 +92,7 @@ const workers = computed(() => pool.value?.workers || []);
           <div
             v-for="(w, i) in workers"
             :key="`${w.worker_name}-${i}`"
-            class="flex items-center gap-2 px-2 py-2 rounded-lg border border-base-300/10 bg-base-100/20 text-xs"
+            class="flex items-center gap-2 px-2 py-2 rounded-lg border border-base-300/40 bg-base-100 text-xs"
           >
             <PhCpu :size="14" class="text-base-content/50 shrink-0" />
             <span class="font-medium text-base-content/80 truncate flex-1 min-w-0">

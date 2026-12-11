@@ -6,6 +6,7 @@ import ConfigSchemaForm from "../ConfigSchemaForm.vue";
 
 const props = defineProps<{
   adapterType: string;
+  externalServiceId?: string;
 }>();
 
 const config = defineModel<ClimateMonitorConfig>({ required: true });
@@ -21,5 +22,6 @@ const needsSensorPrefix = computed(() =>
     :adapter-type="adapterType"
     config-endpoint="climate-monitors"
     :sensor-prefix="needsSensorPrefix"
+    :external-service-id="externalServiceId"
   />
 </template>

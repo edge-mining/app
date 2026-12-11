@@ -15,6 +15,7 @@ class MiningPerformanceTrackerAdapter(AdapterType):
     DUMMY = "dummy"
     OCEAN = "ocean"
     BRAIINS_POOL = "braiins_pool"
+    HOME_MINING_ITALIA = "home_mining_italia"
 
 
 class PayoutFrequency(str, Enum):
