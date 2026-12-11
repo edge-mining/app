@@ -30,6 +30,22 @@ export class MinerService extends BaseService {
     return this.post<Miner>(`/miners/${minerId}/stop`, {}).getData();
   }
 
+  pauseMining(minerId: string): Promise<Miner> {
+    return this.post<Miner>(`/miners/${minerId}/mining/pause`, {}).getData();
+  }
+
+  resumeMining(minerId: string): Promise<Miner> {
+    return this.post<Miner>(`/miners/${minerId}/mining/resume`, {}).getData();
+  }
+
+  powerOnMiner(minerId: string): Promise<Miner> {
+    return this.post<Miner>(`/miners/${minerId}/power/on`, {}).getData();
+  }
+
+  powerOffMiner(minerId: string): Promise<Miner> {
+    return this.post<Miner>(`/miners/${minerId}/power/off`, {}).getData();
+  }
+
   getMinerStatus(minerId: string): Promise<MinerStateSnapshot> {
     return this.get<MinerStateSnapshot>(`/miners/${minerId}/status`).getData();
   }
@@ -77,7 +93,7 @@ export class MinerService extends BaseService {
   getControllerInfo(controllerId: string): Promise<MinerInfo | null> {
     return this.get<MinerInfo | null>(`/miner-controllers/${controllerId}/info`).getData();
   }
-  
+
   getControllerSupportedFeatures(controllerId: string): Promise<string[]> {
     return this.get<string[]>(`/miner-controllers/${controllerId}/supported-features`).getData();
   }

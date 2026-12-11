@@ -4,14 +4,21 @@ export interface HashRate {
   unit: string; // e.g., 'TH/s', 'GH/s'
 }
 
-export type MinerStatus = 'unknown' | 'off' | 'on' | 'starting' | 'stopping' | 'error';
+export type MinerStatus = 'unknown' | 'off' | 'on' | 'starting' | 'stopping' | 'paused' | 'error';
+
+// Whether the miner is powered (e.g. from a smart plug)
+export type PowerStatus = 'unknown' | 'off' | 'on';
+
+// Whether the miner firmware is hashing
+export type MiningStatus = 'unknown' | 'paused' | 'mining';
 
 // Feature types matching backend MinerFeatureType enum
 export const MinerFeatureType = {
   // Monitoring (read-only)
   HASHRATE_MONITORING: 'hashrate_monitoring',
   POWER_MONITORING: 'power_monitoring',
-  STATUS_MONITORING: 'status_monitoring',
+  POWER_STATUS_MONITORING: 'power_status_monitoring',
+  MINING_STATUS_MONITORING: 'mining_status_monitoring',
   HASHBOARD_MONITORING: 'hashboard_monitoring',
   INLET_TEMPERATURE_MONITORING: 'inlet_temperature_monitoring',
   OUTLET_TEMPERATURE_MONITORING: 'outlet_temperature_monitoring',
@@ -106,7 +113,10 @@ export interface MinerLimit {
 
 // Runtime operational state
 export interface MinerStateSnapshot {
+  // Overall status, derived from power_status and mining_status
   status: MinerStatus;
+  power_status?: PowerStatus;
+  mining_status?: MiningStatus;
   hash_rate?: HashRate;
   power_consumption?: number;
   inlet_temperature?: Temperature;

@@ -3,6 +3,7 @@ import type { Miner, MinerStatus, MinerStateSnapshot } from "../../core/models/m
 import { computed } from "vue";
 import {
   PhPower,
+  PhPause,
   PhCircleNotch,
   PhWarningCircle,
   PhQuestion,
@@ -28,6 +29,7 @@ const statusConfig = computed(() => {
     off: { color: "text-base-content/40", bg: "bg-base-200", border: "border-base-300/50", label: "Off", icon: PhPower },
     starting: { color: "text-amber-400", bg: "bg-amber-500/10", border: "border-amber-500/30", label: "Starting", icon: PhCircleNotch },
     stopping: { color: "text-orange-400", bg: "bg-orange-500/10", border: "border-orange-500/30", label: "Stopping", icon: PhCircleNotch },
+    paused: { color: "text-sky-400", bg: "bg-sky-500/10", border: "border-sky-500/30", label: "Paused", icon: PhPause },
     error: { color: "text-red-400", bg: "bg-red-500/10", border: "border-red-500/30", label: "Error", icon: PhWarningCircle },
     unknown: { color: "text-base-content/30", bg: "bg-base-200", border: "border-base-300/50", label: "Unknown", icon: PhQuestion },
   };

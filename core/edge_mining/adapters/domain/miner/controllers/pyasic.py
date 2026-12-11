@@ -14,7 +14,7 @@ from pyasic.web.base import BaseWebAPI
 
 from edge_mining.domain.common import Watts
 from edge_mining.domain.miner.aggregate_roots import Miner
-from edge_mining.domain.miner.common import MinerControllerProtocol, MinerStatus
+from edge_mining.domain.miner.common import MinerControllerProtocol, MiningStatus
 from edge_mining.domain.miner.exceptions import MinerControllerConfigurationError
 from edge_mining.domain.miner.ports import (
     DeviceInfoPort,
@@ -29,7 +29,7 @@ from edge_mining.domain.miner.ports import (
     OperationalMonitorPort,
     OutletTemperatureMonitorPort,
     PowerMonitorPort,
-    StatusMonitorPort,
+    MiningStatusMonitorPort,
 )
 from edge_mining.domain.miner.value_objects import (
     FanSpeed,
@@ -87,7 +87,7 @@ class PyASICMinerControllerAdapterFactory(MinerControllerAdapterFactory):
 class PyASICMinerController(
     HashrateMonitorPort,
     PowerMonitorPort,
-    StatusMonitorPort,
+    MiningStatusMonitorPort,
     HashboardMonitorPort,
     InletTemperatureMonitorPort,
     OutletTemperatureMonitorPort,
@@ -546,43 +546,42 @@ class PyASICMinerController(
 
         return power_watts
 
-    # --- StatusMonitorPort ---
+    # --- MiningStatusMonitorPort ---
 
-    async def get_status(self) -> MinerStatus:
-        """Gets the current operational status of the miner."""
+    async def get_mining_status(self) -> MiningStatus:
+        """Gets whether the miner firmware is hashing or paused."""
         if self.logger:
-            self.logger.debug(f"Fetching miner status from {self.ip}...")
+            self.logger.debug(f"Fetching miner mining status from {self.ip}...")
 
         await self._get_miner()
 
         if not self._miner:
             if self.logger:
                 self.logger.error(f"Failed to retrieve miner instance from {self.ip}...")
-            return MinerStatus.UNKNOWN
+            return MiningStatus.UNKNOWN
 
         miner = self._miner
         mining_state = await miner.is_mining()
 
-        # Map the bool result from is_mining() to MinerStatus
-        state_map: Dict[Optional[bool], MinerStatus] = {
-            True: MinerStatus.ON,
-            False: MinerStatus.OFF,
-            None: MinerStatus.UNKNOWN,
+        # Map the bool result from is_mining() to MiningStatus
+        state_map: Dict[Optional[bool], MiningStatus] = {
+            True: MiningStatus.MINING,
+            False: MiningStatus.PAUSED,
+            None: MiningStatus.UNKNOWN,
         }
 
-        # If miner status is not provided, we can try to derive it
+        # If the mining state is not provided, we can try to derive it
         if mining_state is None:
             if self.logger:
-                self.logger.debug("Mining state is not provided, deriving miner status...")
-            derived_state = await self._derive_miner_status()
-            miner_status = state_map.get(derived_state, MinerStatus.UNKNOWN)
-        else:
-            miner_status = state_map.get(mining_state, MinerStatus.UNKNOWN)
+                self.logger.debug("Mining state is not provided, deriving it...")
+            mining_state = await self._derive_miner_status()
+
+        mining_status = state_map.get(mining_state, MiningStatus.UNKNOWN)
 
         if self.logger:
-            self.logger.debug(f"Miner status fetched: {miner_status}")
+            self.logger.debug(f"Miner mining status fetched: {mining_status}")
 
-        return miner_status
+        return mining_status
 
     # --- OperationalMonitorPort ---
 

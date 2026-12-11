@@ -5,7 +5,7 @@ from typing import ClassVar, List, Optional
 
 from edge_mining.domain.common import EntityId, Watts
 from edge_mining.domain.miner.aggregate_roots import Miner
-from edge_mining.domain.miner.common import MinerFeatureType, MinerStatus
+from edge_mining.domain.miner.common import MinerFeatureType, MiningStatus, PowerStatus
 from edge_mining.domain.miner.entities import MinerController
 from edge_mining.domain.miner.value_objects import (
     FanSpeed,
@@ -72,14 +72,25 @@ class PowerMonitorPort(MinerFeaturePort):
         raise NotImplementedError
 
 
-class StatusMonitorPort(MinerFeaturePort):
-    """Port for monitoring miner operational status."""
+class PowerStatusMonitorPort(MinerFeaturePort):
+    """Port for monitoring whether the miner is powered (e.g. a smart plug)."""
 
-    feature_type = MinerFeatureType.STATUS_MONITORING
+    feature_type = MinerFeatureType.POWER_STATUS_MONITORING
 
     @abstractmethod
-    async def get_status(self) -> MinerStatus:
-        """Gets the current operational status of the miner."""
+    async def get_power_status(self) -> PowerStatus:
+        """Gets whether the miner is powered on or off."""
+        raise NotImplementedError
+
+
+class MiningStatusMonitorPort(MinerFeaturePort):
+    """Port for monitoring whether the miner firmware is hashing."""
+
+    feature_type = MinerFeatureType.MINING_STATUS_MONITORING
+
+    @abstractmethod
+    async def get_mining_status(self) -> MiningStatus:
+        """Gets whether the miner is mining or paused."""
         raise NotImplementedError
 
 

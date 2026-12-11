@@ -13,6 +13,8 @@ from edge_mining.domain.miner.common import (
     MinerControllerProtocol,
     MinerFeatureType,
     MinerStatus,
+    MiningStatus,
+    PowerStatus,
 )
 from edge_mining.domain.miner.entities import MinerController
 from edge_mining.domain.miner.value_objects import (
@@ -308,7 +310,15 @@ class HashboardSnapshotSchema(BaseModel):
 class MinerStateSnapshotSchema(BaseModel):
     """Schema for MinerStateSnapshot value object (runtime operational state)."""
 
-    status: MinerStatus = Field(default=MinerStatus.UNKNOWN, description="Current miner status")
+    status: MinerStatus = Field(
+        default=MinerStatus.UNKNOWN, description="Overall miner status, derived from power and mining status"
+    )
+    power_status: PowerStatus = Field(
+        default=PowerStatus.UNKNOWN, description="Whether the miner is powered (e.g. from a smart plug)"
+    )
+    mining_status: MiningStatus = Field(
+        default=MiningStatus.UNKNOWN, description="Whether the miner firmware is hashing or paused"
+    )
     hash_rate: Optional[HashRateSchema] = Field(default=None, description="Current hash rate")
     power_consumption: Optional[float] = Field(default=None, description="Current power consumption in Watts")
     inlet_temperature: Optional[TemperatureSchema] = Field(default=None, description="Inlet temperature")
@@ -345,6 +355,8 @@ class MinerStateSnapshotSchema(BaseModel):
 
         return cls(
             status=snapshot.status,
+            power_status=snapshot.power_status,
+            mining_status=snapshot.mining_status,
             hash_rate=hash_rate,
             power_consumption=snapshot.power_consumption,
             inlet_temperature=(
@@ -384,6 +396,10 @@ class MinerStateSnapshotSchema(BaseModel):
         """Convert MinerStateSnapshotSchema to MinerStateSnapshot value object."""
         return MinerStateSnapshot(
             status=MinerStatus(self.status) if isinstance(self.status, str) else self.status,
+            power_status=PowerStatus(self.power_status) if isinstance(self.power_status, str) else self.power_status,
+            mining_status=(
+                MiningStatus(self.mining_status) if isinstance(self.mining_status, str) else self.mining_status
+            ),
             hash_rate=(HashRate(value=self.hash_rate.value, unit=self.hash_rate.unit) if self.hash_rate else None),
             power_consumption=Watts(self.power_consumption) if self.power_consumption is not None else None,
             inlet_temperature=self.inlet_temperature.to_model() if self.inlet_temperature else None,

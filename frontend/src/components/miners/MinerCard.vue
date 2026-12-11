@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import type { Miner, MinerStatus, MinerStateSnapshot } from "../../core/models/miner";
+import { MinerFeatureType, type Miner, type MinerStatus, type MinerStateSnapshot } from "../../core/models/miner";
 import { useMinerControllerStore } from "../../core/stores/minerControllerStore";
 import { computed, ref, watch } from "vue";
 import {
   PhPlay,
-  PhStop,
+  PhPause,
   PhArrowClockwise,
   PhPencil,
   PhTrash,
@@ -30,7 +30,8 @@ const emit = defineEmits<{
   edit: [miner: Miner];
   delete: [miner: Miner];
   start: [miner: Miner];
-  stop: [miner: Miner];
+  pause: [miner: Miner];
+  power: [miner: Miner, on: boolean];
   refresh: [miner: Miner];
   activate: [miner: Miner];
   deactivate: [miner: Miner];
@@ -49,8 +50,17 @@ const minerControllers = computed(() => {
 
 const hasController = computed(() => minerControllers.value.length > 0);
 
+function hasFeature(featureType: string): boolean {
+  return !!props.miner.features?.some((f) => f.feature_type === featureType && f.enabled);
+}
+
+const hasMiningControl = computed(() => hasFeature(MinerFeatureType.MINING_CONTROL));
+const hasPowerControl = computed(() => hasFeature(MinerFeatureType.POWER_CONTROL));
+
 // Runtime state
 const currentStatus = computed<MinerStatus>(() => props.state?.status ?? 'unknown');
+const powerStatus = computed(() => props.state?.power_status ?? 'unknown');
+const miningStatus = computed(() => props.state?.mining_status ?? 'unknown');
 
 // Status computations
 const isOn = computed(() => currentStatus.value === "on");
@@ -63,11 +73,18 @@ const canStart = computed(
     (!isStarting.value || isStopping.value) &&
     !isProcessing.value
 );
-const canStop = computed(
+// Pause mining through the firmware, the miner stays powered
+const canPause = computed(
   () =>
     props.miner.active &&
+    hasMiningControl.value &&
     (isOn.value || isStarting.value) &&
     !isProcessing.value
+);
+// Power toggle: switch on when the plug reports off, otherwise switch off
+const powerOnNext = computed(() => powerStatus.value === "off");
+const canTogglePower = computed(
+  () => props.miner.active && hasPowerControl.value && !isProcessing.value
 );
 
 // Reset isProcessing when status changes
@@ -138,6 +155,18 @@ const statusConfig = computed(() => {
         iconColor: "text-orange-400",
         iconBgColor: "bg-orange-500/20",
         accentBorder: "border-l-base-300/50 hover:border-l-orange-500",
+      },
+    },
+    paused: {
+      icon: PhPause,
+      label: "Paused",
+      pulse: false,
+      badgeClass: "badge-info",
+      styleConfig: {
+        gradient: "hover:from-sky-500/20 hover:to-blue-500/10",
+        iconColor: "text-sky-400",
+        iconBgColor: "bg-sky-500/20",
+        accentBorder: "border-l-base-300/50 hover:border-l-sky-500",
       },
     },
     error: {
@@ -212,10 +241,16 @@ function handleStart() {
   emit("start", props.miner);
 }
 
-function handleStop() {
-  if (!canStop.value) return;
+function handlePause() {
+  if (!canPause.value) return;
   isProcessing.value = true;
-  emit("stop", props.miner);
+  emit("pause", props.miner);
+}
+
+function handlePower() {
+  if (!canTogglePower.value) return;
+  isProcessing.value = true;
+  emit("power", props.miner, powerOnNext.value);
 }
 
 function handleRefresh() {
@@ -250,6 +285,13 @@ function handleDeactivate() {
       <!-- Status Badge -->
       <span class="badge badge-sm" :class="statusConfig.badgeClass">
         {{ statusConfig.label }}
+      </span>
+      <!-- Power and mining status, when reported -->
+      <span v-if="powerStatus !== 'unknown'" class="badge badge-sm badge-outline" title="Power status">
+        Power {{ powerStatus }}
+      </span>
+      <span v-if="miningStatus !== 'unknown'" class="badge badge-sm badge-outline" title="Mining status">
+        {{ miningStatus === 'mining' ? 'Mining' : 'Mining paused' }}
       </span>
       <!-- Active Badge -->
       <span v-if="!miner.active" class="badge badge-sm badge-ghost">
@@ -352,15 +394,22 @@ function handleDeactivate() {
               </button>
             </div>
 
-            <!-- Start/Stop/Refresh -->
+            <!-- Start/Pause/Power/Refresh -->
             <div class="join">
               <button class="btn btn-xs join-item" :class="canStart ? 'btn-success' : 'btn-ghost opacity-40'"
                 :disabled="!canStart || !hasController" @click="handleStart" title="Start">
                 <PhPlay :size="14" />
               </button>
-              <button class="btn btn-xs join-item" :class="canStop ? 'btn-warning' : 'btn-ghost opacity-40'"
-                :disabled="!canStop || !hasController" @click="handleStop" title="Stop">
-                <PhStop :size="14" />
+              <button v-if="hasMiningControl" class="btn btn-xs join-item"
+                :class="canPause ? 'btn-warning' : 'btn-ghost opacity-40'"
+                :disabled="!canPause || !hasController" @click="handlePause" title="Pause mining">
+                <PhPause :size="14" />
+              </button>
+              <button v-if="hasPowerControl" class="btn btn-xs join-item"
+                :class="canTogglePower ? (powerOnNext ? 'btn-success' : 'btn-error') : 'btn-ghost opacity-40'"
+                :disabled="!canTogglePower || !hasController" @click="handlePower"
+                :title="powerOnNext ? 'Power on' : 'Power off'">
+                <PhPower :size="14" />
               </button>
               <button class="btn btn-xs btn-info join-item"
                 :disabled="!hasController" @click="handleRefresh" title="Refresh">

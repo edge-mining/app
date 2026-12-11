@@ -10,12 +10,12 @@ from edge_mining.adapters.infrastructure.homeassistant.homeassistant_api import 
 )
 from edge_mining.domain.common import Watts
 from edge_mining.domain.miner.aggregate_roots import Miner
-from edge_mining.domain.miner.common import MinerStatus
+from edge_mining.domain.miner.common import PowerStatus
 from edge_mining.domain.miner.exceptions import MinerControllerConfigurationError, MinerControllerError
 from edge_mining.domain.miner.ports import (
     PowerControlPort,
     PowerMonitorPort,
-    StatusMonitorPort,
+    PowerStatusMonitorPort,
 )
 from edge_mining.shared.adapter_configs.miner import MinerControllerGenericSocketHomeAssistantAPIConfig
 from edge_mining.shared.external_services.common import ExternalServiceAdapter
@@ -76,12 +76,12 @@ class GenericSocketHomeAssistantAPIMinerControllerAdapterFactory(MinerController
 
 class GenericSocketHomeAssistantAPIMinerController(
     PowerMonitorPort,
-    StatusMonitorPort,
+    PowerStatusMonitorPort,
     PowerControlPort,
 ):
     """Controls a miner via Home Assistant's entities of a smart socket.
 
-    Implements: PowerMonitorPort, StatusMonitorPort, PowerControlPort.
+    Implements: PowerMonitorPort, PowerStatusMonitorPort, PowerControlPort.
     """
 
     def __init__(
@@ -127,28 +127,28 @@ class GenericSocketHomeAssistantAPIMinerController(
 
         return power_watts
 
-    # --- StatusMonitorPort ---
+    # --- PowerStatusMonitorPort ---
 
-    async def get_status(self) -> MinerStatus:
-        """Gets the current operational status of the miner."""
+    async def get_power_status(self) -> PowerStatus:
+        """Gets whether the smart socket powering the miner is on or off."""
         if self.logger:
-            self.logger.debug("Fetching miner status from Home Assistant...")
+            self.logger.debug("Fetching miner power status from Home Assistant...")
 
         state_switch, _ = await self.home_assistant.get_entity_state(self.entity_switch)
         state_status = self.home_assistant.parse_bool(state_switch, self.entity_switch or "N/A")
 
-        state_map: Dict[Optional[bool], MinerStatus] = {
-            True: MinerStatus.ON,
-            False: MinerStatus.OFF,
-            None: MinerStatus.UNKNOWN,
+        state_map: Dict[Optional[bool], PowerStatus] = {
+            True: PowerStatus.ON,
+            False: PowerStatus.OFF,
+            None: PowerStatus.UNKNOWN,
         }
 
-        miner_status = state_map.get(state_status, MinerStatus.UNKNOWN)
+        power_status = state_map.get(state_status, PowerStatus.UNKNOWN)
 
         if self.logger:
-            self.logger.debug(f"Miner status fetched: {miner_status}")
+            self.logger.debug(f"Miner power status fetched: {power_status}")
 
-        return miner_status
+        return power_status
 
     # --- PowerControlPort ---
 
