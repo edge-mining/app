@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Forecast entities from Home Assistant integrations** (#70): the Home Assistant forecast provider can be filled in from the forecast integrations installed in Home Assistant, starting with Forecast.Solar.
+  - The Home Assistant service reads the entity registry and the config entries over the WebSocket API, opened only on demand and cached for a minute. If the WebSocket API is unavailable nothing is detected and everything else works as before.
+  - The external service entities endpoint now reports, when known, the integration of each entity, its key within the integration and its config entry.
+  - New endpoint `GET /api/v1/forecast-providers/types/{adapter_type}/suggested-configs?external_service_id=...`: one ready-made configuration per Forecast.Solar plane, with the entity of each forecast field matched by its integration key (so renamed or translated entity ids still match) and the unit of measure taken from the entity.
+
 ### Changed
 
 - **Home Assistant client upgraded to `homeassistant_api` 6.2.0**, which also provides the WebSocket API (entity registry, config entries) for future features. The Home Assistant service now uses the library's `AsyncClient` and owns its HTTP session, closing it on disconnect and after a failed connection. `aiohttp`, used directly by the pool performance trackers, is now declared as a dependency instead of being installed only as a dependency of the old library (#68).

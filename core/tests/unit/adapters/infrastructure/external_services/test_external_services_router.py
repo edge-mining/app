@@ -56,7 +56,36 @@ class TestGetExternalServiceEntities:
         response = client.get(URL)
 
         assert response.status_code == 200
-        assert response.json() == [{"entity_id": "sensor.miner_power", "name": "Miner power", "unit": "W"}]
+        assert response.json() == [
+            {
+                "entity_id": "sensor.miner_power",
+                "name": "Miner power",
+                "unit": "W",
+                "integration": None,
+                "key": None,
+                "config_entry_id": None,
+            }
+        ]
+
+    def test_returns_integration_details(self, client, external_service):
+        external_service.list_entities = AsyncMock(
+            return_value=[
+                ExternalServiceEntity(
+                    entity_id="sensor.power_production_now",
+                    name="Estimated power production - now",
+                    unit="W",
+                    integration="forecast_solar",
+                    key="power_production_now",
+                    config_entry_id="entry-1",
+                )
+            ]
+        )
+
+        entity = client.get(URL).json()[0]
+
+        assert entity["integration"] == "forecast_solar"
+        assert entity["key"] == "power_production_now"
+        assert entity["config_entry_id"] == "entry-1"
 
     def test_unknown_service_returns_404(self, client, config_service):
         config_service.get_external_service.return_value = None

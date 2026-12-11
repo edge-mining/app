@@ -5,16 +5,18 @@ from typing import Annotated, Any, Dict, List, Optional, cast
 
 from fastapi import APIRouter, Depends, HTTPException
 
+from edge_mining.adapters.domain.forecast.integrations import suggest_home_assistant_forecast_configs
 from edge_mining.adapters.domain.forecast.schemas import (
     FORECAST_PROVIDER_CONFIG_SCHEMA_MAP,
+    ForecastProviderConfigSuggestionSchema,
     ForecastProviderCreateSchema,
     ForecastProviderSchema,
     ForecastProviderUpdateSchema,
 )
 
 # Import dependency injection setup functions
-from edge_mining.adapters.infrastructure.api.setup import get_config_service
-from edge_mining.application.interfaces import ConfigurationServiceInterface
+from edge_mining.adapters.infrastructure.api.setup import get_adapter_service, get_config_service
+from edge_mining.application.interfaces import AdapterServiceInterface, ConfigurationServiceInterface
 from edge_mining.domain.common import EntityId
 from edge_mining.domain.forecast.common import ForecastProviderAdapter
 from edge_mining.domain.forecast.entities import ForecastProvider
@@ -25,6 +27,7 @@ from edge_mining.domain.forecast.exceptions import (
 )
 from edge_mining.shared.adapter_maps.forecast import FORECAST_PROVIDER_CONFIG_TYPE_MAP
 from edge_mining.shared.external_services.common import ExternalServiceAdapter
+from edge_mining.shared.external_services.exceptions import ExternalServiceError, ExternalServiceNotFoundError
 from edge_mining.shared.interfaces.config import Configuration, ForecastProviderConfig
 
 router = APIRouter()
@@ -138,6 +141,45 @@ async def get_forecast_provider_type_external_service_types(
         needed_external_service = config_service.get_forecast_provider_external_service_adapter(adapter_type)
 
         return needed_external_service
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e)) from e
+
+
+@router.get(
+    "/forecast-providers/types/{adapter_type}/suggested-configs",
+    response_model=List[ForecastProviderConfigSuggestionSchema],
+)
+async def get_forecast_provider_suggested_configs(
+    adapter_type: ForecastProviderAdapter,
+    external_service_id: EntityId,
+    config_service: Annotated[ConfigurationServiceInterface, Depends(get_config_service)],
+    adapter_service: Annotated[AdapterServiceInterface, Depends(get_adapter_service)],
+) -> List[ForecastProviderConfigSuggestionSchema]:
+    """Configurations for a forecast provider type, filled in from the integrations
+    found in the linked external service (e.g. Forecast.Solar in Home Assistant).
+
+    Returns an empty list when the adapter type has no integrations to detect.
+    """
+    try:
+        if adapter_type != ForecastProviderAdapter.HOME_ASSISTANT_API:
+            return []
+
+        if config_service.get_external_service(external_service_id) is None:
+            raise ExternalServiceNotFoundError(f"External service with id {external_service_id} not found")
+
+        external_service_adapter = await adapter_service.get_external_service(external_service_id)
+        if external_service_adapter is None:
+            raise ExternalServiceError(f"External service with id {external_service_id} is not available")
+
+        entities = await external_service_adapter.list_entities()
+        entries = await external_service_adapter.list_integration_entries()
+
+        suggestions = suggest_home_assistant_forecast_configs(entities, entries)
+        return [ForecastProviderConfigSuggestionSchema.from_model(suggestion) for suggestion in suggestions]
+    except ExternalServiceNotFoundError as e:
+        raise HTTPException(status_code=404, detail=str(e)) from e
+    except ExternalServiceError as e:
+        raise HTTPException(status_code=503, detail=str(e)) from e
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e)) from e
 
