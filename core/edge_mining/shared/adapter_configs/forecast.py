@@ -66,12 +66,21 @@ class ForecastProviderHomeAssistantConfig(ForecastProviderConfig):
     unit_forecast_energy_tomorrow: str = field(default="kWh")
     unit_forecast_energy_remaining_today: str = field(default="kWh")
 
+    def has_entities(self) -> bool:
+        """Whether at least one forecast entity is set."""
+        return any(
+            value.strip()
+            for name, value in asdict(self).items()
+            if name.startswith("entity_") and isinstance(value, str)
+        )
+
     def is_valid(self, adapter_type: ForecastProviderAdapter) -> bool:
         """
         Check if the configuration is valid for the given adapter type.
-        For Home Assistant, it is always valid.
+        For Home Assistant, every entity is optional but at least one
+        must be set, otherwise the provider has nothing to read.
         """
-        return adapter_type == ForecastProviderAdapter.HOME_ASSISTANT_API
+        return adapter_type == ForecastProviderAdapter.HOME_ASSISTANT_API and self.has_entities()
 
     def to_dict(self) -> dict:
         """Converts the configuration object into a serializable dictionary"""

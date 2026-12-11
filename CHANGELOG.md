@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Home Assistant history requests now use the right time window: the start and end were sent as naive UTC times, which Home Assistant reads in its own timezone, so the window was shifted by the timezone offset (one hour in Italy in winter) (#68).
 - **Max hashrate detection** (#74): reading the limits of a miner now asks the controller that provides the max hashrate detection feature, instead of the one providing hashrate monitoring.
 - The up and down buttons in the miner form now change the priority of a feature even when its controllers have equal priorities (#66).
+- Home Assistant forecast providers can no longer be saved without any entity: the form asks for at least one forecast entity and explains that each one is optional, and the API rejects such a configuration with a 400 error (also when editing, which previously returned a 500) instead of saving a provider that fails at runtime (#31).
 
 ## [Pre-Release Rev4] - 2026-12-03
 
