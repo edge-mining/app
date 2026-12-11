@@ -25,6 +25,13 @@ export interface ExternalServiceStatus {
   error_message?: string;
 }
 
+/** An entity (e.g. a sensor or a switch) exposed by an external service. */
+export interface ExternalServiceEntity {
+  entity_id: string;
+  name: string;
+  unit?: string | null;
+}
+
 export interface ExternalServiceLinkedEntities {
   miner_controllers: MinerController[];
   energy_monitors: EnergyMonitor[];
@@ -52,4 +59,3 @@ export interface ConfigSchema {
     [key: string]: ConfigSchemaProperty;
   };
 }
-

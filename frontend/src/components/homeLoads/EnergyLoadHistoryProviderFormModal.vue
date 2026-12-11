@@ -241,6 +241,7 @@ function handleSave() {
               :adapter-type="formData.adapter_type"
               config-endpoint="energy-load-history-providers"
               :sensor-prefix="formData.adapter_type === EnergyLoadHistoryProviderAdapter.HOME_ASSISTANT_API"
+              :external-service-id="requiresExternalService ? formData.external_service_id : undefined"
             />
             <div v-else class="text-sm text-base-content/50 italic py-4 text-center">
               Select an adapter type to see configuration options
