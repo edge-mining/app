@@ -1,7 +1,8 @@
 """Rule condition evaluator for YAML-based rules."""
 
 import re
-from typing import Any, Union
+from enum import Enum
+from typing import Any, Tuple, Union
 
 from edge_mining.adapters.domain.policy.schemas import (
     LogicalGroupSchema,
@@ -117,8 +118,39 @@ class RuleEvaluator:
         return current
 
     @staticmethod
+    def _normalize_enums(field_value: Any, expected_value: Any) -> Tuple[Any, Any]:
+        """Compare enum fields by their value, as rules hold plain values.
+
+        An enum such as ``MinerStatus.ON`` becomes ``"on"``. When the field
+        is a string enum, the comparison ignores case, so ``"ERROR"`` and
+        ``"error"`` both match.
+        """
+
+        def plain(value: Any) -> Any:
+            return value.value if isinstance(value, Enum) else value
+
+        def lower(value: Any) -> Any:
+            if isinstance(value, str):
+                return value.lower()
+            if isinstance(value, (list, tuple, set)):
+                return [lower(plain(item)) for item in value]
+            return value
+
+        if not isinstance(field_value, Enum):
+            return field_value, plain(expected_value)
+
+        field_plain = plain(field_value)
+        if isinstance(field_plain, str):
+            return field_plain.lower(), lower(plain(expected_value))
+        expected = plain(expected_value)
+        if isinstance(expected, (list, tuple, set)):
+            expected = [plain(item) for item in expected]
+        return field_plain, expected
+
+    @staticmethod
     def _apply_operator(field_value: Any, operator: OperatorType, expected_value: Any) -> bool:
         """Apply comparison operator."""
+        field_value, expected_value = RuleEvaluator._normalize_enums(field_value, expected_value)
         try:
             if operator == OperatorType.EQ:
                 return bool(field_value == expected_value)

@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Rule conditions on enum fields, such as `miner_state.status`, now compare by value: `miner_state.status eq "on"` matches a running miner, where before `eq` and `in` never matched and `ne` and `not_in` always did. String enum values are compared ignoring case, so `"ERROR"` and `"error"` both match (#80).
 - The decisional context of an optimization unit without miners or without an energy source no longer fails with a 500 error (#62).
 - Deleting a miner now also removes it from the optimization units that target it, instead of leaving a dangling reference (#60).
 - Home Assistant history requests now use the right time window: the start and end were sent as naive UTC times, which Home Assistant reads in its own timezone, so the window was shifted by the timezone offset (one hour in Italy in winter) (#68).
