@@ -48,6 +48,7 @@ dependencies = [
     "loguru>=0.7.3",
     "sqlalchemy>=2.0.0",
     "alembic>=1.13.0",
+    "aiohttp>=3.9",
 ]
 
 [project.optional-dependencies]
@@ -56,7 +57,7 @@ api = [
     "uvicorn[standard]>=0.34.1",
 ]
 homeassistant = [
-    "homeassistant_api==4.2.2.post1",
+    "homeassistant_api==6.2.0",
 ]
 mqtt = [
     "paho-mqtt>=2.1.0",

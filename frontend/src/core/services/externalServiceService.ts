@@ -2,6 +2,7 @@ import { BaseService } from "./baseService";
 import type {
   ExternalService,
   ExternalServiceStatus,
+  ExternalServiceEntity,
   ExternalServiceLinkedEntities,
   ConfigSchema,
 } from "../models/externalService";
@@ -41,6 +42,10 @@ export class ExternalServiceService extends BaseService {
 
   getExternalServiceStatus(serviceId: string): Promise<ExternalServiceStatus> {
     return this.get<ExternalServiceStatus>(`/external-services/${serviceId}/status`).getData();
+  }
+
+  getEntities(serviceId: string): Promise<ExternalServiceEntity[]> {
+    return this.get<ExternalServiceEntity[]>(`/external-services/${serviceId}/entities`).getData();
   }
 
   getLinkedEntities(serviceId: string): Promise<ExternalServiceLinkedEntities> {

@@ -6,6 +6,7 @@ import ConfigSchemaForm from "../ConfigSchemaForm.vue";
 
 const props = defineProps<{
 	adapterType: string;
+	externalServiceId?: string;
 }>();
 
 const config = defineModel<EnergyMonitorConfig>({ required: true });
@@ -22,6 +23,6 @@ const needsSensorPrefix = computed(() =>
 		:adapter-type="adapterType"
 		config-endpoint="energy-monitors"
 		:sensor-prefix="needsSensorPrefix"
+		:external-service-id="externalServiceId"
 	/>
 </template>
-

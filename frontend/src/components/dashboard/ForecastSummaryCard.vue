@@ -97,7 +97,7 @@ function formatPowerValue(v: number): string {
 </script>
 
 <template>
-  <div class="rounded-xl border border-base-300/20 bg-base-100/30 backdrop-blur-sm p-4">
+  <div class="rounded-xl border border-base-300/50 bg-base-200 p-4">
     <div class="flex items-center gap-2 mb-4">
       <div class="w-7 h-7 rounded-lg bg-indigo-400/15 flex items-center justify-center">
         <PhChartLine :size="14" class="text-indigo-400" />
