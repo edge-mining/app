@@ -39,7 +39,11 @@ const statusFilters = [
   { value: "unknown" as MinerStatus, label: "Unknown", icon: PhQuestion },
 ];
 
-let statusInterval: number | undefined;
+// Status polling: the next round is scheduled only once the previous one has
+// settled, so slow or unreachable miners cannot pile up concurrent requests.
+const STATUS_POLL_MS = 5000;
+let statusTimer: ReturnType<typeof setTimeout> | undefined;
+let statusPolling = false;
 
 // Helper to get miner status from the state map
 function getMinerStatus(miner: Miner): MinerStatus {
@@ -113,24 +117,47 @@ async function refreshMinersStatus() {
     const statusPromises = activeMiners.map((miner) =>
       minerStore.getMinerStatus(miner.id!.toString())
     );
-    await Promise.all(statusPromises);
+    await Promise.allSettled(statusPromises);
+  }
+}
+
+function scheduleStatusPoll() {
+  if (statusTimer !== undefined) clearTimeout(statusTimer);
+  statusTimer = undefined;
+  if (statusPolling && !document.hidden) {
+    statusTimer = setTimeout(pollMinersStatus, STATUS_POLL_MS);
+  }
+}
+
+async function pollMinersStatus() {
+  statusTimer = undefined;
+  if (!statusPolling || document.hidden) return;
+  await refreshMinersStatus();
+  scheduleStatusPoll();
+}
+
+function onVisibilityChange() {
+  if (document.hidden) {
+    if (statusTimer !== undefined) clearTimeout(statusTimer);
+    statusTimer = undefined;
+  } else if (statusPolling) {
+    pollMinersStatus();
   }
 }
 
 onMounted(async () => {
   await minerStore.loadMiners();
   minerControllerStore.loadMinerControllers();
-  await refreshMinersStatus();
-
-  statusInterval = window.setInterval(() => {
-    refreshMinersStatus();
-  }, 2000);
+  statusPolling = true;
+  document.addEventListener("visibilitychange", onVisibilityChange);
+  await pollMinersStatus();
 });
 
 onUnmounted(() => {
-  if (statusInterval !== undefined) {
-    clearInterval(statusInterval);
-  }
+  statusPolling = false;
+  document.removeEventListener("visibilitychange", onVisibilityChange);
+  if (statusTimer !== undefined) clearTimeout(statusTimer);
+  statusTimer = undefined;
 });
 
 function openAddModal() {

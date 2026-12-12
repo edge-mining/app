@@ -29,6 +29,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The UI no longer hangs when a miner is unreachable.** A single status request of an unreachable pyasic miner took 20 seconds or more. The settings page asked again every 2 seconds without waiting for the previous answer, so requests piled up and blocked the browser's other calls to the backend.
+  - The pyasic controller probes an unreachable miner at most once every 30 seconds. Until then every feature call answers immediately with no value. Concurrent calls share a single probe, and the failure is logged once per probe instead of once per feature call.
+  - The frontend sends at most one status request at a time for each miner. The miners settings page starts the next round only when the previous one has finished, every 5 seconds, and pauses while the browser tab is hidden.
 - Rule conditions on enum fields, such as `miner_state.status`, now compare by value: `miner_state.status eq "on"` matches a running miner, where before `eq` and `in` never matched and `ne` and `not_in` always did. String enum values are compared ignoring case, so `"ERROR"` and `"error"` both match (#80).
 - The decisional context of an optimization unit without miners or without an energy source no longer fails with a 500 error (#62).
 - Deleting a miner now also removes it from the optimization units that target it, instead of leaving a dangling reference (#60).
