@@ -3,6 +3,8 @@ pyasic adapter (Implementation of Feature Ports)
 that controls a miner via pyasic.
 """
 
+import asyncio
+import time
 from typing import Dict, List, Optional, Tuple, cast
 
 import pyasic
@@ -84,6 +86,11 @@ class PyASICMinerControllerAdapterFactory(MinerControllerAdapterFactory):
         )
 
 
+# Seconds to wait, after a failed discovery, before probing the miner again.
+# While waiting, every feature call answers immediately without touching the network.
+MINER_DISCOVERY_RETRY_INTERVAL = 30.0
+
+
 class PyASICMinerController(
     HashrateMonitorPort,
     PowerMonitorPort,
@@ -120,6 +127,11 @@ class PyASICMinerController(
 
         self._miner: Optional[AnyMiner] = None
 
+        # Discovery is serialized so concurrent feature calls share one probe,
+        # and throttled so an unreachable miner is not probed on every call.
+        self._discovery_lock = asyncio.Lock()
+        self._next_discovery_at: float = 0.0
+
         self._log_configuration()
 
     def _log_configuration(self):
@@ -130,7 +142,33 @@ class PyASICMinerController(
             )
 
     async def _get_miner(self) -> None:
-        """Retrieve the pyasic miner instance."""
+        """Retrieve the pyasic miner instance.
+
+        pyasic discovery of an unreachable miner only ends on timeout, and a
+        single status request goes through many feature calls. To keep callers
+        responsive, concurrent calls wait for one shared probe and, after a
+        failure, no new probe starts for MINER_DISCOVERY_RETRY_INTERVAL seconds.
+        """
+        if self._miner is not None or time.monotonic() < self._next_discovery_at:
+            return
+
+        async with self._discovery_lock:
+            # Another call may have completed the discovery while we waited
+            if self._miner is not None or time.monotonic() < self._next_discovery_at:
+                return
+
+            await self._discover_miner()
+
+            if self._miner is None:
+                self._next_discovery_at = time.monotonic() + MINER_DISCOVERY_RETRY_INTERVAL
+                if self.logger:
+                    self.logger.error(
+                        f"Failed to retrieve miner instance from {self.ip}, "
+                        f"next attempt in {MINER_DISCOVERY_RETRY_INTERVAL:.0f}s"
+                    )
+
+    async def _discover_miner(self) -> None:
+        """Probe the miner with pyasic and configure the access protocol."""
         if self._miner is None:
             try:
                 miner = await pyasic.get_miner(self.ip)
@@ -184,7 +222,7 @@ class PyASICMinerController(
                         )
             except Exception as e:
                 if self.logger:
-                    self.logger.error(f"Failed to retrieve miner instance from {self.ip}: {e}")
+                    self.logger.debug(f"pyasic discovery of {self.ip} raised: {e}")
 
     # --- DeviceInfoDetectionPort ---
 
@@ -198,7 +236,7 @@ class PyASICMinerController(
 
         if not self._miner:
             if self.logger:
-                self.logger.error(f"Failed to retrieve miner instance from {self.ip}...")
+                self.logger.debug(f"Miner instance not available for {self.ip}, skipping call")
             return None
 
         miner = self._miner
@@ -439,7 +477,7 @@ class PyASICMinerController(
 
         if not self._miner:
             if self.logger:
-                self.logger.error(f"Failed to retrieve miner instance from {self.ip}...")
+                self.logger.debug(f"Miner instance not available for {self.ip}, skipping call")
             return None
 
         miner = self._miner
@@ -467,7 +505,7 @@ class PyASICMinerController(
 
         if not self._miner:
             if self.logger:
-                self.logger.error(f"Failed to retrieve miner instance from {self.ip}...")
+                self.logger.debug(f"Miner instance not available for {self.ip}, skipping call")
             return None
 
         miner = self._miner
@@ -499,7 +537,7 @@ class PyASICMinerController(
 
         if not self._miner:
             if self.logger:
-                self.logger.error(f"Failed to retrieve miner instance from {self.ip}...")
+                self.logger.debug(f"Miner instance not available for {self.ip}, skipping call")
             return None
 
         miner = self._miner
@@ -530,7 +568,7 @@ class PyASICMinerController(
 
         if not self._miner:
             if self.logger:
-                self.logger.error(f"Failed to retrieve miner instance from {self.ip}...")
+                self.logger.debug(f"Miner instance not available for {self.ip}, skipping call")
             return None
 
         miner = self._miner
@@ -557,7 +595,7 @@ class PyASICMinerController(
 
         if not self._miner:
             if self.logger:
-                self.logger.error(f"Failed to retrieve miner instance from {self.ip}...")
+                self.logger.debug(f"Miner instance not available for {self.ip}, skipping call")
             return MiningStatus.UNKNOWN
 
         miner = self._miner
@@ -621,7 +659,7 @@ class PyASICMinerController(
 
         if not self._miner:
             if self.logger:
-                self.logger.error(f"Failed to retrieve miner instance from {self.ip}...")
+                self.logger.debug(f"Miner instance not available for {self.ip}, skipping call")
             return []
 
         miner = self._miner
@@ -758,7 +796,7 @@ class PyASICMinerController(
 
         if not self._miner:
             if self.logger:
-                self.logger.error(f"Failed to retrieve miner instance from {self.ip}...")
+                self.logger.debug(f"Miner instance not available for {self.ip}, skipping call")
             return False
 
         miner = self._miner
@@ -778,7 +816,7 @@ class PyASICMinerController(
 
         if not self._miner:
             if self.logger:
-                self.logger.error(f"Failed to retrieve miner instance from {self.ip}...")
+                self.logger.debug(f"Miner instance not available for {self.ip}, skipping call")
             return False
 
         miner = self._miner
@@ -800,7 +838,7 @@ class PyASICMinerController(
 
         if not self._miner:
             if self.logger:
-                self.logger.error(f"Failed to retrieve miner instance from {self.ip}...")
+                self.logger.debug(f"Miner instance not available for {self.ip}, skipping call")
             return False
 
         miner = self._miner

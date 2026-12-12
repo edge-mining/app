@@ -61,14 +61,30 @@ export const useMinerStore = defineStore("miner", () => {
     return service.deactivateMiner(minerId);
   }
 
-  function getMinerStatus(minerId: string) {
-    return service.getMinerStatus(minerId).then((snapshot) => {
-      // Store the runtime state snapshot in the map
-      const newMap = new Map(minerStates.value);
-      newMap.set(minerId, snapshot);
-      minerStates.value = newMap;
-      return snapshot;
-    });
+  // Status requests still in flight, keyed by miner id. A slow or unreachable
+  // miner must never get a second request queued behind the first one: callers
+  // asking for the same miner share the pending request instead.
+  const pendingStatusRequests = new Map<string, Promise<MinerStateSnapshot>>();
+
+  function getMinerStatus(minerId: string): Promise<MinerStateSnapshot> {
+    const pending = pendingStatusRequests.get(minerId);
+    if (pending) return pending;
+
+    const request = service
+      .getMinerStatus(minerId)
+      .then((snapshot) => {
+        // Store the runtime state snapshot in the map
+        const newMap = new Map(minerStates.value);
+        newMap.set(minerId, snapshot);
+        minerStates.value = newMap;
+        return snapshot;
+      })
+      .finally(() => {
+        pendingStatusRequests.delete(minerId);
+      });
+
+    pendingStatusRequests.set(minerId, request);
+    return request;
   }
 
   function getMinerState(minerId: string): MinerStateSnapshot | undefined {
