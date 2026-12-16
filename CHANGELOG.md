@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Pre and post actions on miners** (#90): hooks run steps before or after the actions on a miner, manual or automatic.
+  - A hook belongs to one miner and reacts to chosen actions (start, stop, pause, resume, power on, power off), before or after them, for manual actions, automatic ones or both; an automatic origin can be restricted to an optimization unit or a policy.
+  - Steps: external fan on, off or speed, on whatever controller provides the feature; a notification; a fixed wait; a wait until a reading (inlet or outlet temperature, external fan speed, power) meets a threshold, with a timeout. Each step can be delayed and either continue or, before the action, abort it.
+  - Steps before the action run before the commands to the miner, while no other action can run on it, and can take 10 minutes at most. An aborted action is reported as failed with the reason.
+  - Steps after the action run only when it succeeded and changed something. A new action on the same miner cancels the steps still waiting. Steps waiting to run are kept in memory only: a restart drops them.
+  - Turning off a fan can be skipped while another running miner uses the same controller.
+  - New endpoints `GET` and `POST /api/v1/miners/{miner_id}/hooks`, `GET`, `PUT` and `DELETE /api/v1/miner-hooks/{hook_id}`, and `POST /api/v1/miner-hooks/{hook_id}/dry-run` to check a hook without commanding the devices. Each execution publishes `MinerActionHookExecutedEvent`.
+  - Hooks are stored in the new `miner_action_hooks` table, created by a database migration, and removed with their miner.
 - **Home Assistant miner controller with configurable features** (#84): a controller whose configuration maps each miner feature to a Home Assistant entity, so the devices around a miner can be attached to it: the smart plug powering it, a plug or fan entity driving an external fan, temperature sensors in the intake and exhaust air flow.
   - Supported features: power control, power status, power consumption, external fan control, external fan speed, inlet and outlet temperature. The controller provides only the features mapped in its configuration, and the features of the miners using it are updated when the mapping changes.
   - The unit of each value can be set, otherwise the one reported by Home Assistant is used.
@@ -29,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Failed miner actions answer with their reason** (#90): the start, stop, pause, resume and power endpoints now append the reason an action failed to the error detail, for example when a step before the action aborted it.
 - **Single entry point for miner actions** (#86): manual actions (API and CLI) and the decisions of the optimization units now run through the same use case and the same execution logic.
   - How an action is executed is decided in one place: start powers the miner on when the plug is off, otherwise resumes mining through the firmware and falls back to powering it on if the firmware fails; stop pauses mining when possible, otherwise powers the miner off. Starts decided by the optimizer gain the fallback to power on.
   - An action on a miner already in the requested state does nothing and is reported as skipped.
