@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Automations of the miners in the UI** (#92): the hooks run before or after the actions on a miner can be managed from the Miners page.
+  - Each miner card has an Automations button with the number of enabled automations, highlighted when the last run of one did not succeed.
+  - The Automations modal lists them with a summary of trigger and steps, an enable toggle, the last run with the outcome of each step, a dry run, edit and delete.
+  - The editor sets the phase, the actions, the origin (with optional optimization unit and policy) and the ordered steps, each showing only its own fields. Abort is offered only before the action, the longest duration is shown against the 10 minute limit, and steps needing a feature the miner lacks are flagged.
+  - The backend keeps the last run of each hook (when, which action, the outcome of each step, aborted or cancelled), stored in the new `last_run` column and returned by the hooks API; dry runs are not recorded. New endpoint `GET /api/v1/miner-hooks` lists the hooks of every miner.
 - **Pre and post actions on miners** (#90): hooks run steps before or after the actions on a miner, manual or automatic.
   - A hook belongs to one miner and reacts to chosen actions (start, stop, pause, resume, power on, power off), before or after them, for manual actions, automatic ones or both; an automatic origin can be restricted to an optimization unit or a policy.
   - Steps: external fan on, off or speed, on whatever controller provides the feature; a notification; a fixed wait; a wait until a reading (inlet or outlet temperature, external fan speed, power) meets a threshold, with a timeout. Each step can be delayed and either continue or, before the action, abort it.
