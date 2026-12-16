@@ -88,6 +88,7 @@ from edge_mining.application.services.adapter_service import AdapterService
 from edge_mining.application.services.configuration_service import ConfigurationService
 from edge_mining.application.services.home_load_history_service import HomeLoadHistoryService
 from edge_mining.application.services.load_forecast_training_service import LoadForecastModelTrainingService
+from edge_mining.application.services.miner_action_notifications import MinerActionNotificationHandler
 from edge_mining.application.services.miner_action_service import MinerActionService
 from edge_mining.application.services.optimization_service import OptimizationService
 from edge_mining.domain.energy.ports import (
@@ -373,6 +374,21 @@ def configure_dependencies(logger: LoggerPort, settings: AppSettings) -> Service
     system_configuration_handler = SystemConfigurationHandler(sun_factory=sun_factory, logger=logger)
     system_configuration_handler.subscribe(event_bus)
 
+    miner_action_service = MinerActionService(
+        adapter_service=adapter_service,
+        miner_repo=persistence_settings.miner_repo,
+        event_bus=event_bus,
+        logger=logger,
+    )
+
+    # Notifications for every completed miner action, manual or automatic
+    miner_action_notification_handler = MinerActionNotificationHandler(
+        adapter_service=adapter_service,
+        optimization_unit_repo=persistence_settings.optimization_unit_repo,
+        logger=logger,
+    )
+    miner_action_notification_handler.subscribe(event_bus)
+
     optimization_service = OptimizationService(
         optimization_unit_repo=persistence_settings.optimization_unit_repo,
         energy_source_repo=persistence_settings.energy_source_repo,
@@ -386,13 +402,7 @@ def configure_dependencies(logger: LoggerPort, settings: AppSettings) -> Service
         forecast_mix_alpha=settings.forecast_mix_alpha,
         forecast_mix_beta=settings.forecast_mix_beta,
         climate_zone_repo=persistence_settings.climate_zone_repo,
-    )
-
-    miner_action_service = MinerActionService(
-        adapter_service=adapter_service,
-        miner_repo=persistence_settings.miner_repo,
-        event_bus=event_bus,
-        logger=logger,
+        miner_action_service=miner_action_service,
     )
 
     home_load_history_service = HomeLoadHistoryService(

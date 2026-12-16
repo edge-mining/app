@@ -176,7 +176,8 @@ class TestMinerActions:
         plug = FakePlug(powered=False)
         service, miner = make_service(ports_for(plug=plug))
         assert await service.start_miner(miner.id)
-        assert plug.calls[-1] == "power_on"
+        assert "power_on" in plug.calls
+        assert plug.powered is True
 
     @pytest.mark.asyncio
     async def test_stop_pauses_and_keeps_power(self):

@@ -82,6 +82,33 @@ class MinerFeatureType(Enum):
     DEVICE_INFO_DETECTION = "device_info_detection"
 
 
+class MinerAction(Enum):
+    """Actions that can be requested on a miner."""
+
+    START = "start"  # Mining, powering the miner on first when needed
+    STOP = "stop"  # Not mining, through the firmware when possible, otherwise powered off
+    PAUSE = "pause"  # Pause mining through the firmware, leaving the miner powered
+    RESUME = "resume"  # Resume mining through the firmware
+    POWER_ON = "power_on"  # Power the miner on (e.g. its smart plug)
+    POWER_OFF = "power_off"  # Power the miner off (e.g. its smart plug)
+
+
+class MinerActionStep(Enum):
+    """A command sent to the controllers of a miner while executing an action."""
+
+    START_MINING = "start_mining"
+    STOP_MINING = "stop_mining"
+    POWER_ON = "power_on"
+    POWER_OFF = "power_off"
+
+
+class ActionOriginType(Enum):
+    """Who requested an action on a miner."""
+
+    MANUAL = "manual"  # A user, from the API or the CLI
+    OPTIMIZATION = "optimization"  # The policy of an optimization unit
+
+
 class MinerControllerAdapter(AdapterType):
     """Types of miner controller adapter."""
 

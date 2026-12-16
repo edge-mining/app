@@ -1,12 +1,14 @@
 """Action service for miners, energy, and optimizations."""
 
-from typing import List, Optional
+from typing import List, Optional, Set
 
 from edge_mining.application.interfaces import AdapterServiceInterface, EventBusInterface, MinerActionServiceInterface
 from edge_mining.application.services.miner_status_reader import read_miner_status
 from edge_mining.domain.common import EntityId, Watts
 from edge_mining.domain.miner.aggregate_roots import Miner
 from edge_mining.domain.miner.common import (
+    MinerAction,
+    MinerActionStep,
     MinerFeatureType,
     MinerStatus,
     MiningStatus,
@@ -14,8 +16,9 @@ from edge_mining.domain.miner.common import (
     derive_miner_status,
 )
 from edge_mining.domain.miner.entities import MinerController
-from edge_mining.domain.miner.events import MinerStateChangedEvent
+from edge_mining.domain.miner.events import MinerActionCompletedEvent, MinerStateChangedEvent
 from edge_mining.domain.miner.exceptions import (
+    MinerBusyError,
     MinerControllerConfigurationError,
     MinerNotActiveError,
     MinerNotFoundError,
@@ -35,8 +38,17 @@ from edge_mining.domain.miner.ports import (
     MiningStatusMonitorPort,
     PowerStatusMonitorPort,
 )
-from edge_mining.domain.miner.value_objects import HashRate, MinerFeature, MinerInfo, MinerLimit, MinerStateSnapshot
-from edge_mining.domain.notification.ports import NotificationPort
+from edge_mining.domain.miner.services import plan_miner_action
+from edge_mining.domain.miner.value_objects import (
+    ActionOrigin,
+    HashRate,
+    MinerActionRequest,
+    MinerActionResult,
+    MinerFeature,
+    MinerInfo,
+    MinerLimit,
+    MinerStateSnapshot,
+)
 from edge_mining.shared.logging.port import LoggerPort
 
 
@@ -59,6 +71,9 @@ class MinerActionService(MinerActionServiceInterface):
         # Infrastructure
         self._event_bus = event_bus
         self.logger = logger
+
+        # Miners with an action in progress: one action at a time per miner
+        self._busy_miners: Set[EntityId] = set()
 
     @staticmethod
     def _temp_miner_for_controller(controller_id: EntityId) -> Miner:
@@ -147,19 +162,149 @@ class MinerActionService(MinerActionServiceInterface):
 
         return await self._read_miner_limits(self._temp_miner_for_controller(controller_id))
 
-    async def _notify(self, notifiers: List[NotificationPort], title: str, message: str):
-        """Sends a notification using the configured notifiers."""
-
-        for notifier in notifiers:
-            if notifier:
-                try:
-                    await notifier.send_notification(title, message)
-                except Exception as e:
-                    if self.logger:
-                        self.logger.error(f"Failed to send notification: {e}")
-
     # --- Miner Actions ---
-    def _get_active_miner(self, miner_id: EntityId, action: str) -> Miner:
+
+    async def execute(self, request: MinerActionRequest) -> MinerActionResult:
+        """Execute an action on a miner: the single entry point for every miner action.
+
+        Checks the miner, guards it against concurrent actions, reads its status,
+        plans the steps, sends them to the controllers until one succeeds, reads
+        the resulting status and publishes the outcome.
+
+        Raises:
+            MinerNotFoundError: the miner does not exist.
+            MinerNotActiveError: the miner is not active.
+            MinerBusyError: another action is in progress on the miner.
+            MinerControllerConfigurationError: the miner lacks the controls the action needs.
+        """
+        action = request.action
+        if self.logger:
+            self.logger.info(f"Miner {request.miner_id}: {action.value} requested ({request.origin.type.value}).")
+
+        miner = self._get_active_miner(request.miner_id)
+
+        if miner.id in self._busy_miners:
+            raise MinerBusyError(f"Another action is in progress on miner {miner.name}.")
+        self._busy_miners.add(miner.id)
+        try:
+            return await self._execute_on(miner, request)
+        finally:
+            self._busy_miners.discard(miner.id)
+
+    async def _execute_on(self, miner: Miner, request: MinerActionRequest) -> MinerActionResult:
+        mining_port = await self.adapter_service.get_miner_feature_port(miner, MinerFeatureType.MINING_CONTROL)
+        power_port = await self.adapter_service.get_miner_feature_port(miner, MinerFeatureType.POWER_CONTROL)
+        mining_control = mining_port if isinstance(mining_port, MiningControlPort) else None
+        power_control = power_port if isinstance(power_port, PowerControlPort) else None
+
+        before = await read_miner_status(self.adapter_service, miner, self.logger)
+        plan = plan_miner_action(
+            request.action,
+            has_mining_control=mining_control is not None,
+            has_power_control=power_control is not None,
+            power=before.power,
+            status=before.status,
+        )
+
+        if plan.is_noop:
+            if self.logger:
+                self.logger.info(f"Miner {miner.name}: {request.action.value} skipped, {plan.skipped_reason}.")
+            result = MinerActionResult(
+                miner_id=miner.id,
+                action=request.action,
+                origin=request.origin,
+                success=True,
+                skipped_reason=plan.skipped_reason,
+                old_status=before.status,
+                new_status=before.status,
+            )
+            await self._publish(miner, result)
+            return result
+
+        sent: List[MinerActionStep] = []
+        success = False
+        error: Optional[str] = None
+        for step in plan.steps:
+            sent.append(step)
+            try:
+                success = await self._run_step(step, mining_control, power_control)
+                error = None if success else f"{step.value} reported failure"
+            except Exception as e:  # pylint: disable=broad-exception-caught
+                success, error = False, f"{step.value} failed: {e}"
+            if success:
+                break
+            if self.logger:
+                self.logger.warning(f"Miner {miner.name}: {error}.")
+
+        after = await read_miner_status(self.adapter_service, miner, self.logger)
+        result = MinerActionResult(
+            miner_id=miner.id,
+            action=request.action,
+            origin=request.origin,
+            success=success,
+            steps=tuple(sent),
+            error=error,
+            old_status=before.status,
+            new_status=after.status,
+        )
+
+        if self.logger:
+            if success:
+                self.logger.info(f"Miner {miner.name}: {request.action.value} done ({after.status.value}).")
+            else:
+                self.logger.error(f"Miner {miner.name}: {request.action.value} failed. {error}")
+
+        await self._publish(miner, result)
+        return result
+
+    @staticmethod
+    async def _run_step(
+        step: MinerActionStep,
+        mining_control: Optional[MiningControlPort],
+        power_control: Optional[PowerControlPort],
+    ) -> bool:
+        """Send one step to the controller providing it."""
+        if step == MinerActionStep.START_MINING and mining_control:
+            return await mining_control.start_mining()
+        if step == MinerActionStep.STOP_MINING and mining_control:
+            return await mining_control.stop_mining()
+        if step == MinerActionStep.POWER_ON and power_control:
+            return await power_control.power_on()
+        if step == MinerActionStep.POWER_OFF and power_control:
+            return await power_control.power_off()
+        raise MinerControllerConfigurationError(f"No controller available for {step.value}.")
+
+    async def _publish(self, miner: Miner, result: MinerActionResult) -> None:
+        """Publish the outcome of an action and, when the miner changed state, its new state."""
+        if not self._event_bus:
+            return
+
+        await self._event_bus.publish(
+            MinerActionCompletedEvent(
+                miner_id=miner.id,
+                miner_name=miner.name,
+                action=result.action,
+                origin=result.origin,
+                success=result.success,
+                steps=result.steps,
+                skipped_reason=result.skipped_reason,
+                error=result.error,
+                old_status=result.old_status,
+                new_status=result.new_status,
+            )
+        )
+
+        if result.success and not result.skipped:
+            await self._event_bus.publish(
+                MinerStateChangedEvent(
+                    miner_id=miner.id,
+                    miner_name=miner.name,
+                    old_status=result.old_status,
+                    new_status=result.new_status,
+                )
+            )
+
+    def _get_active_miner(self, miner_id: EntityId) -> Miner:
         """The miner to act on: it must exist and be active."""
         miner: Optional[Miner] = self.miner_repo.get_by_id(miner_id)
 
@@ -167,174 +312,45 @@ class MinerActionService(MinerActionServiceInterface):
             raise MinerNotFoundError(f"Miner with ID {miner_id} not found.")
 
         if not miner.active:
-            raise MinerNotActiveError(f"Miner {miner_id} is not active and cannot be {action}.")
+            raise MinerNotActiveError(f"Miner {miner_id} is not active.")
 
         return miner
 
-    async def _report_action(
-        self,
-        miner: Miner,
-        success: bool,
-        action: str,
-        old_status: MinerStatus,
-        new_status: MinerStatus,
-        notifiers: Optional[List[NotificationPort]],
-    ) -> None:
-        """Log the outcome of an action and, on success, publish the event and notify."""
-        if not success:
-            if self.logger:
-                self.logger.error(f"Failed to {action} miner {miner.id} ({miner.name}).")
-            return
+    async def _execute_manual(self, miner_id: EntityId, action: MinerAction) -> bool:
+        result = await self.execute(MinerActionRequest(miner_id=miner_id, action=action, origin=ActionOrigin.manual()))
+        return result.success
 
-        if self.logger:
-            self.logger.info(f"Miner {miner.id} ({miner.name}): {action} succeeded.")
-
-        if self._event_bus:
-            await self._event_bus.publish(
-                MinerStateChangedEvent(
-                    miner_id=miner.id,
-                    miner_name=miner.name,
-                    old_status=old_status,
-                    new_status=new_status,
-                )
-            )
-
-        if notifiers:
-            await self._notify(
-                notifiers,
-                "Edge Mining Info",
-                f"Miner {miner.id} ({miner.name}): {action} done.",
-            )
-
-    async def start_miner(self, miner_id: EntityId, notifiers: Optional[List[NotificationPort]] = None) -> bool:
+    async def start_miner(self, miner_id: EntityId) -> bool:
         """Starts the specified miner.
 
         Powers it on when it is off and power control is available, otherwise
         resumes mining through the firmware.
         """
-        if self.logger:
-            self.logger.info(f"Starting miner {miner_id}")
+        return await self._execute_manual(miner_id, MinerAction.START)
 
-        miner = self._get_active_miner(miner_id, "started")
-
-        mining_port = await self.adapter_service.get_miner_feature_port(miner, MinerFeatureType.MINING_CONTROL)
-        power_ctrl_port = await self.adapter_service.get_miner_feature_port(miner, MinerFeatureType.POWER_CONTROL)
-        has_mining_control = isinstance(mining_port, MiningControlPort)
-        has_power_control = isinstance(power_ctrl_port, PowerControlPort)
-
-        if not has_mining_control and not has_power_control:
-            raise MinerControllerConfigurationError(f"No mining or power control available for miner {miner_id}.")
-
-        reading = await read_miner_status(self.adapter_service, miner, self.logger)
-
-        success = False
-        # With the power off the firmware cannot answer: power on first.
-        if isinstance(mining_port, MiningControlPort) and not (has_power_control and reading.power == PowerStatus.OFF):
-            success = await mining_port.start_mining()
-        if (
-            not success
-            and isinstance(power_ctrl_port, PowerControlPort)
-            and (not has_mining_control or reading.power != PowerStatus.ON)
-        ):
-            success = await power_ctrl_port.power_on()
-
-        await self._report_action(miner, success, "start", reading.status, MinerStatus.ON, notifiers)
-        return success
-
-    async def stop_miner(self, miner_id: EntityId, notifiers: Optional[List[NotificationPort]] = None) -> bool:
+    async def stop_miner(self, miner_id: EntityId) -> bool:
         """Stops the specified miner.
 
         Pauses mining through the firmware when possible, leaving the miner
         powered, otherwise powers it off.
         """
-        if self.logger:
-            self.logger.info(f"Stopping miner {miner_id}")
+        return await self._execute_manual(miner_id, MinerAction.STOP)
 
-        miner = self._get_active_miner(miner_id, "stopped")
-
-        mining_port = await self.adapter_service.get_miner_feature_port(miner, MinerFeatureType.MINING_CONTROL)
-        power_ctrl_port = await self.adapter_service.get_miner_feature_port(miner, MinerFeatureType.POWER_CONTROL)
-
-        if not isinstance(mining_port, MiningControlPort) and not isinstance(power_ctrl_port, PowerControlPort):
-            raise MinerControllerConfigurationError(f"No mining or power control available for miner {miner_id}.")
-
-        reading = await read_miner_status(self.adapter_service, miner, self.logger)
-
-        if reading.power == PowerStatus.OFF:
-            if self.logger:
-                self.logger.info(f"Miner {miner.id} ({miner.name}) is already powered off.")
-            return True
-
-        success = False
-        new_status = MinerStatus.OFF
-        if isinstance(mining_port, MiningControlPort):
-            success = await mining_port.stop_mining()
-            new_status = MinerStatus.PAUSED
-        elif isinstance(power_ctrl_port, PowerControlPort):
-            success = await power_ctrl_port.power_off()
-
-        await self._report_action(miner, success, "stop", reading.status, new_status, notifiers)
-        return success
-
-    async def pause_mining(self, miner_id: EntityId, notifiers: Optional[List[NotificationPort]] = None) -> bool:
+    async def pause_mining(self, miner_id: EntityId) -> bool:
         """Pauses mining through the miner firmware, leaving the miner powered."""
-        if self.logger:
-            self.logger.info(f"Pausing mining on miner {miner_id}")
+        return await self._execute_manual(miner_id, MinerAction.PAUSE)
 
-        miner = self._get_active_miner(miner_id, "paused")
-        port = await self.adapter_service.get_miner_feature_port(miner, MinerFeatureType.MINING_CONTROL)
-        if not isinstance(port, MiningControlPort):
-            raise MinerControllerConfigurationError(f"No mining control available for miner {miner_id}.")
-
-        reading = await read_miner_status(self.adapter_service, miner, self.logger)
-        success = await port.stop_mining()
-        await self._report_action(miner, success, "pause mining on", reading.status, MinerStatus.PAUSED, notifiers)
-        return success
-
-    async def resume_mining(self, miner_id: EntityId, notifiers: Optional[List[NotificationPort]] = None) -> bool:
+    async def resume_mining(self, miner_id: EntityId) -> bool:
         """Resumes mining through the miner firmware."""
-        if self.logger:
-            self.logger.info(f"Resuming mining on miner {miner_id}")
+        return await self._execute_manual(miner_id, MinerAction.RESUME)
 
-        miner = self._get_active_miner(miner_id, "resumed")
-        port = await self.adapter_service.get_miner_feature_port(miner, MinerFeatureType.MINING_CONTROL)
-        if not isinstance(port, MiningControlPort):
-            raise MinerControllerConfigurationError(f"No mining control available for miner {miner_id}.")
-
-        reading = await read_miner_status(self.adapter_service, miner, self.logger)
-        success = await port.start_mining()
-        await self._report_action(miner, success, "resume mining on", reading.status, MinerStatus.ON, notifiers)
-        return success
-
-    async def power_on_miner(self, miner_id: EntityId, notifiers: Optional[List[NotificationPort]] = None) -> bool:
+    async def power_on_miner(self, miner_id: EntityId) -> bool:
         """Powers the miner on, for example through a smart plug."""
-        if self.logger:
-            self.logger.info(f"Powering on miner {miner_id}")
+        return await self._execute_manual(miner_id, MinerAction.POWER_ON)
 
-        miner = self._get_active_miner(miner_id, "powered on")
-        port = await self.adapter_service.get_miner_feature_port(miner, MinerFeatureType.POWER_CONTROL)
-        if not isinstance(port, PowerControlPort):
-            raise MinerControllerConfigurationError(f"No power control available for miner {miner_id}.")
-
-        reading = await read_miner_status(self.adapter_service, miner, self.logger)
-        success = await port.power_on()
-        await self._report_action(miner, success, "power on", reading.status, MinerStatus.ON, notifiers)
-        return success
-
-    async def power_off_miner(self, miner_id: EntityId, notifiers: Optional[List[NotificationPort]] = None) -> bool:
+    async def power_off_miner(self, miner_id: EntityId) -> bool:
         """Powers the miner off, for example through a smart plug."""
-        if self.logger:
-            self.logger.info(f"Powering off miner {miner_id}")
-
-        miner = self._get_active_miner(miner_id, "powered off")
-        port = await self.adapter_service.get_miner_feature_port(miner, MinerFeatureType.POWER_CONTROL)
-        if not isinstance(port, PowerControlPort):
-            raise MinerControllerConfigurationError(f"No power control available for miner {miner_id}.")
-
-        reading = await read_miner_status(self.adapter_service, miner, self.logger)
-        success = await port.power_off()
-        await self._report_action(miner, success, "power off", reading.status, MinerStatus.OFF, notifiers)
-        return success
+        return await self._execute_manual(miner_id, MinerAction.POWER_OFF)
 
     async def get_miner_consumption(self, miner_id: EntityId) -> Optional[Watts]:
         """Gets the current power consumption of the specified miner."""

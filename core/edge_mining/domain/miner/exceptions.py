@@ -21,6 +21,12 @@ class MinerNotActiveError(MinerError):
     pass
 
 
+class MinerBusyError(MinerError):
+    """Another action is in progress on the miner."""
+
+    pass
+
+
 class MinerControllerError(DomainError):
     """Errors related to miner controllers."""
 
