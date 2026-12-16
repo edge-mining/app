@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from "vue";
+import { useAppStore } from "../../core/stores/appStore";
 import { useMinerStore } from "../../core/stores/minerStore";
 import { useMinerControllerStore } from "../../core/stores/minerControllerStore";
 import MinerCard from "../../components/miners/MinerCard.vue";
@@ -14,8 +15,9 @@ import {
   PhWarningCircle,
   PhQuestion,
 } from "@phosphor-icons/vue";
-import { formatPower, normalizeHashRate } from "../../core/utils/index";
+import { apiErrorMessage, formatPower, normalizeHashRate } from "../../core/utils/index";
 
+const appStore = useAppStore();
 const minerStore = useMinerStore();
 const minerControllerStore = useMinerControllerStore();
 
@@ -267,24 +269,42 @@ function handleDelete(miner: Miner) {
     );
 }
 
+// Miners with an action in progress: their action buttons stay disabled until it completes.
+const pendingActions = ref(new Set<string>());
+
+function runMinerAction(miner: Miner, actionName: string, call: (minerId: string) => Promise<unknown>) {
+  const minerId = miner.id!.toString();
+  pendingActions.value.add(minerId);
+  call(minerId)
+    .then(() => {
+      minerStore.loadMiners();
+      minerStore.getMinerStatus(minerId);
+    })
+    .catch((error) => {
+      appStore.showErrorToast(
+        `Failed to ${actionName} ${miner.name}: ${apiErrorMessage(error, "unexpected error")}`,
+        error
+      );
+    })
+    .finally(() => {
+      pendingActions.value.delete(minerId);
+    });
+}
+
 function handleStart(miner: Miner) {
-  minerStore.startMiner(miner.id!.toString()).then(() => {
-    minerStore.loadMiners();
-  });
+  runMinerAction(miner, "start", minerStore.startMiner);
 }
 
 function handlePause(miner: Miner) {
-  minerStore.pauseMining(miner.id!.toString()).then(() => {
-    minerStore.loadMiners();
-  });
+  runMinerAction(miner, "pause", minerStore.pauseMining);
 }
 
 function handlePower(miner: Miner, on: boolean) {
-  const minerId = miner.id!.toString();
-  const action = on ? minerStore.powerOnMiner(minerId) : minerStore.powerOffMiner(minerId);
-  action.then(() => {
-    minerStore.loadMiners();
-  });
+  runMinerAction(
+    miner,
+    on ? "power on" : "power off",
+    on ? minerStore.powerOnMiner : minerStore.powerOffMiner
+  );
 }
 
 function handleActivate(miner: Miner) {
@@ -400,6 +420,7 @@ function getFilterCount(filter: string): number {
             :key="miner.id"
             :miner="miner"
             :state="miner.id ? minerStore.minerStates.get(miner.id) : undefined"
+            :processing="!!miner.id && pendingActions.has(miner.id)"
             @edit="handleEdit"
             @delete="handleDelete"
             @start="handleStart"
