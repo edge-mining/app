@@ -1,6 +1,7 @@
 """Conversion of hook definitions to and from plain data, for storage."""
 
 import uuid
+from datetime import datetime
 from typing import Any, Dict, Optional
 
 from edge_mining.domain.automation.common import (
@@ -11,10 +12,17 @@ from edge_mining.domain.automation.common import (
     HookPhase,
     HookReading,
     HookStepType,
+    StepOutcomeStatus,
 )
-from edge_mining.domain.automation.value_objects import HookStep, HookTrigger
+from edge_mining.domain.automation.value_objects import (
+    HookExecutionReport,
+    HookRun,
+    HookStep,
+    HookStepOutcome,
+    HookTrigger,
+)
 from edge_mining.domain.common import EntityId
-from edge_mining.domain.miner.common import MinerAction
+from edge_mining.domain.miner.common import ActionOriginType, MinerAction
 
 
 def _id(value: Optional[str]) -> Optional[EntityId]:
@@ -84,4 +92,48 @@ def step_from_dict(data: Dict[str, Any]) -> HookStep:
         threshold=data.get("threshold"),
         timeout_seconds=data.get("timeout_seconds"),
         poll_interval_seconds=float(data.get("poll_interval_seconds") or 10.0),
+    )
+
+
+def run_to_dict(run: HookRun) -> Dict[str, Any]:
+    """Plain data of the last run of a hook."""
+    report = run.report
+    return {
+        "ran_at": run.ran_at.isoformat(),
+        "action": run.action.value,
+        "origin_type": run.origin_type.value,
+        "phase": report.phase.value,
+        "outcomes": [
+            {"index": o.index, "type": o.type.value, "status": o.status.value, "message": o.message}
+            for o in report.outcomes
+        ],
+        "aborted": report.aborted,
+        "abort_reason": report.abort_reason,
+        "cancelled": report.cancelled,
+    }
+
+
+def run_from_dict(data: Dict[str, Any], hook_id: EntityId, hook_name: str) -> HookRun:
+    """The last run of a hook from its plain data."""
+    return HookRun(
+        ran_at=datetime.fromisoformat(data["ran_at"]),
+        action=MinerAction(data["action"]),
+        origin_type=ActionOriginType(data["origin_type"]),
+        report=HookExecutionReport(
+            hook_id=hook_id,
+            hook_name=hook_name,
+            phase=HookPhase(data["phase"]),
+            outcomes=tuple(
+                HookStepOutcome(
+                    index=o["index"],
+                    type=HookStepType(o["type"]),
+                    status=StepOutcomeStatus(o["status"]),
+                    message=o.get("message", ""),
+                )
+                for o in data.get("outcomes", [])
+            ),
+            aborted=bool(data.get("aborted", False)),
+            abort_reason=data.get("abort_reason"),
+            cancelled=bool(data.get("cancelled", False)),
+        ),
     )

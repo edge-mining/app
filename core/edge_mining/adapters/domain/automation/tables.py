@@ -1,6 +1,6 @@
 """SQLAlchemy table definitions for the Automation domain.
 
-Hooks are stored with their trigger and steps as JSON documents, read and written
+Hooks are stored with their trigger, steps and last run as JSON documents, read and written
 by the repository: the aggregate is not mapped.
 """
 
@@ -17,6 +17,7 @@ miner_action_hooks_table = Table(
     Column("enabled", Boolean, nullable=False, server_default="1"),
     Column("trigger", Text, nullable=False),
     Column("steps", Text, nullable=False),
+    Column("last_run", Text, nullable=True),
     Column("created_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
     Index("ix_miner_action_hooks_miner_id", "miner_id"),
 )

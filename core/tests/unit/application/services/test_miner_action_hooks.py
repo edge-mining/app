@@ -541,3 +541,54 @@ class TestEntryPoint:
         )
         assert result.skipped
         assert fan.calls == []
+
+
+# --- Last run ---
+
+
+class TestLastRun:
+    @pytest.mark.asyncio
+    async def test_recorded_for_real_runs(self):
+        miner, fan = make_miner(), FakeFan(works=False)
+        service, *_ = build(miner, {MinerFeatureType.EXTERNAL_FAN_CONTROL: fan})
+        hook = add(service, miner, HookPhase.BEFORE, fan_step(FeatureCommand.EXTERNAL_FAN_ON))
+        origin = ActionOrigin.optimization(None, "Solar")
+        await service.run_before(miner, MinerAction.START, origin)
+
+        run = service.get_hook(hook.id).last_run
+        assert run is not None
+        assert run.action == MinerAction.START
+        assert run.origin_type == origin.type
+        assert run.report.outcomes[0].status == StepOutcomeStatus.FAILED
+
+    @pytest.mark.asyncio
+    async def test_recorded_when_cancelled(self):
+        miner = make_miner()
+        service, *_ = build(miner, {MinerFeatureType.EXTERNAL_FAN_CONTROL: FakeFan()}, sleep=FakeSleep(block=True))
+        hook = add(
+            service,
+            miner,
+            HookPhase.AFTER,
+            fan_step(FeatureCommand.EXTERNAL_FAN_OFF, delay_seconds=300),
+            actions=(MinerAction.STOP,),
+        )
+        await service.on_miner_action_completed(completed(miner))
+        task = service.pending_task(miner.id)
+        await asyncio.sleep(0)
+        service.cancel_pending(miner.id)
+        with pytest.raises(asyncio.CancelledError):
+            await task
+        run = service.get_hook(hook.id).last_run
+        assert run is not None and run.report.cancelled
+
+    @pytest.mark.asyncio
+    async def test_dry_run_not_recorded_and_edit_keeps_it(self):
+        miner = make_miner()
+        service, *_ = build(miner, {MinerFeatureType.EXTERNAL_FAN_CONTROL: FakeFan()})
+        hook = add(service, miner, HookPhase.BEFORE, fan_step(FeatureCommand.EXTERNAL_FAN_ON))
+        await service.dry_run(hook.id)
+        assert service.get_hook(hook.id).last_run is None
+
+        await service.run_before(miner, MinerAction.START, ActionOrigin.manual())
+        service.update_hook(hook.id, "Renamed", hook.trigger, hook.steps)
+        assert service.get_hook(hook.id).last_run is not None

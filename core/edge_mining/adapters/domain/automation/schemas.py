@@ -1,6 +1,7 @@
 """API schemas of the Automation domain."""
 
 import uuid
+from datetime import datetime
 from typing import List, Optional
 
 from pydantic import BaseModel, Field
@@ -16,9 +17,9 @@ from edge_mining.domain.automation.common import (
     HookStepType,
     StepOutcomeStatus,
 )
-from edge_mining.domain.automation.value_objects import HookExecutionReport, HookStep, HookTrigger
+from edge_mining.domain.automation.value_objects import HookExecutionReport, HookRun, HookStep, HookTrigger
 from edge_mining.domain.common import EntityId
-from edge_mining.domain.miner.common import MinerAction
+from edge_mining.domain.miner.common import ActionOriginType, MinerAction
 
 
 def _entity_id(value: Optional[uuid.UUID]) -> Optional[EntityId]:
@@ -136,6 +137,7 @@ class MinerActionHookSchema(MinerActionHookCreateSchema):
 
     id: uuid.UUID
     miner_id: uuid.UUID
+    last_run: Optional["HookRunSchema"] = Field(default=None, description="The last time the hook ran")
 
     @classmethod
     def from_model(cls, hook: MinerActionHook) -> "MinerActionHookSchema":
@@ -147,6 +149,7 @@ class MinerActionHookSchema(MinerActionHookCreateSchema):
             enabled=hook.enabled,
             trigger=HookTriggerSchema.from_model(hook.trigger),
             steps=[HookStepSchema.from_model(s) for s in hook.steps],
+            last_run=HookRunSchema.from_model(hook.last_run) if hook.last_run else None,
         )
 
 
@@ -189,3 +192,25 @@ class HookExecutionReportSchema(BaseModel):
             dry_run=report.dry_run,
             success=report.success,
         )
+
+
+class HookRunSchema(BaseModel):
+    """The last time a hook ran around an action."""
+
+    ran_at: datetime
+    action: MinerAction
+    origin_type: ActionOriginType
+    report: HookExecutionReportSchema
+
+    @classmethod
+    def from_model(cls, run: HookRun) -> "HookRunSchema":
+        """Schema of a run."""
+        return cls(
+            ran_at=run.ran_at,
+            action=run.action,
+            origin_type=run.origin_type,
+            report=HookExecutionReportSchema.from_model(run.report),
+        )
+
+
+MinerActionHookSchema.model_rebuild()

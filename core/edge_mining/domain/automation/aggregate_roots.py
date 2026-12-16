@@ -2,10 +2,10 @@
 
 import uuid
 from dataclasses import dataclass, field
-from typing import List
+from typing import List, Optional
 
 from edge_mining.domain.automation.common import MAX_BEFORE_ACTION_SECONDS, FailurePolicy, HookPhase
-from edge_mining.domain.automation.value_objects import HookStep, HookTrigger
+from edge_mining.domain.automation.value_objects import HookRun, HookStep, HookTrigger
 from edge_mining.domain.common import AggregateRoot, EntityId
 from edge_mining.domain.miner.common import MinerAction
 from edge_mining.domain.miner.value_objects import ActionOrigin
@@ -23,6 +23,7 @@ class MinerActionHook(AggregateRoot):
     enabled: bool = True
     trigger: HookTrigger = field(default_factory=HookTrigger)
     steps: List[HookStep] = field(default_factory=list)
+    last_run: Optional[HookRun] = None  # Dry runs are not recorded
 
     def applies_to(self, action: MinerAction, phase: HookPhase, origin: ActionOrigin) -> bool:
         """Whether the hook runs for this action, in this phase, requested from this origin."""

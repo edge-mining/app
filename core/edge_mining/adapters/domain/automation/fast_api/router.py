@@ -31,6 +31,15 @@ def _http_error(e: Exception) -> HTTPException:
     return HTTPException(status_code=500, detail=str(e))
 
 
+@router.get("/miner-hooks", response_model=List[MinerActionHookSchema])
+async def get_all_miner_hooks(hook_service: HookService) -> List[MinerActionHookSchema]:
+    """Get the hooks of every miner."""
+    try:
+        return [MinerActionHookSchema.from_model(h) for h in hook_service.list_hooks()]
+    except Exception as e:
+        raise _http_error(e) from e
+
+
 @router.get("/miners/{miner_id}/hooks", response_model=List[MinerActionHookSchema])
 async def get_miner_hooks(miner_id: EntityId, hook_service: HookService) -> List[MinerActionHookSchema]:
     """Get the hooks of a miner."""

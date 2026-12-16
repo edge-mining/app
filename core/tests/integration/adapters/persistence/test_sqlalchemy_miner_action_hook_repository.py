@@ -1,6 +1,7 @@
 """Integration tests for the SQLAlchemy repository of the miner action hooks."""
 
 import uuid
+from datetime import datetime, timezone
 
 import pytest
 
@@ -16,10 +17,17 @@ from edge_mining.domain.automation.common import (
     HookPhase,
     HookReading,
     HookStepType,
+    StepOutcomeStatus,
 )
-from edge_mining.domain.automation.value_objects import HookStep, HookTrigger
+from edge_mining.domain.automation.value_objects import (
+    HookExecutionReport,
+    HookRun,
+    HookStep,
+    HookStepOutcome,
+    HookTrigger,
+)
 from edge_mining.domain.miner.aggregate_roots import Miner
-from edge_mining.domain.miner.common import MinerAction
+from edge_mining.domain.miner.common import ActionOriginType, MinerAction
 
 
 class TestSqlAlchemyMinerActionHookRepository:
@@ -88,3 +96,34 @@ class TestSqlAlchemyMinerActionHookRepository:
         assert repository.get_by_id(first.id) is None
         repository.remove_by_miner_id(miner.id)
         assert repository.get_all() == []
+
+    def test_last_run_saved_apart_from_the_definition(
+        self, repository: SqlAlchemyMinerActionHookRepository, miner: Miner
+    ):
+        hook = self.make_hook(miner)
+        repository.add(hook)
+        run = HookRun(
+            ran_at=datetime(2026, 12, 16, 10, 30, tzinfo=timezone.utc),
+            action=MinerAction.START,
+            origin_type=ActionOriginType.OPTIMIZATION,
+            report=HookExecutionReport(
+                hook_id=hook.id,
+                hook_name=hook.name,
+                phase=HookPhase.BEFORE,
+                outcomes=(
+                    HookStepOutcome(
+                        index=1, type=HookStepType.FEATURE_COMMAND, status=StepOutcomeStatus.FAILED, message="no fan"
+                    ),
+                ),
+                aborted=True,
+                abort_reason="step 1 failed, no fan",
+            ),
+        )
+        repository.save_last_run(hook.id, run)
+        assert repository.get_by_id(hook.id).last_run == run
+
+        hook.name = "Renamed"
+        repository.update(hook)
+        stored = repository.get_by_id(hook.id)
+        assert stored.name == "Renamed"
+        assert stored.last_run is not None and stored.last_run.report.aborted

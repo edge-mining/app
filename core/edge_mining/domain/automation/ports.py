@@ -4,6 +4,7 @@ from abc import ABC, abstractmethod
 from typing import List, Optional
 
 from edge_mining.domain.automation.aggregate_roots import MinerActionHook
+from edge_mining.domain.automation.value_objects import HookRun
 from edge_mining.domain.common import EntityId
 
 
@@ -32,7 +33,12 @@ class MinerActionHookRepository(ABC):
 
     @abstractmethod
     def update(self, hook: MinerActionHook) -> None:
-        """Updates a hook."""
+        """Updates the definition of a hook, leaving its last run as it is."""
+        raise NotImplementedError
+
+    @abstractmethod
+    def save_last_run(self, hook_id: EntityId, run: HookRun) -> None:
+        """Records the last run of a hook, leaving its definition as it is."""
         raise NotImplementedError
 
     @abstractmethod

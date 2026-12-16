@@ -13,6 +13,7 @@ Steps waiting to run are kept in memory only: a restart drops them.
 
 import asyncio
 import uuid
+from datetime import datetime, timezone
 from typing import Awaitable, Callable, Dict, List, Optional
 
 from edge_mining.application.events.common import ConfigurationAction, ConfigurationUpdatedEventType
@@ -37,6 +38,7 @@ from edge_mining.domain.automation.exceptions import InvalidMinerActionHookError
 from edge_mining.domain.automation.ports import MinerActionHookRepository
 from edge_mining.domain.automation.value_objects import (
     HookExecutionReport,
+    HookRun,
     HookStep,
     HookStepOutcome,
     HookTrigger,
@@ -201,7 +203,7 @@ class MinerActionHookService(MinerActionHookServiceInterface):
     async def run_before(self, miner: Miner, action: MinerAction, origin: ActionOrigin) -> Optional[str]:
         """Run the before hooks of an action. Returns the reason when a step aborts the action."""
         for hook in self._matching(miner, action, HookPhase.BEFORE, origin):
-            report = await self._run_hook(hook, miner, action, HookPhase.BEFORE)
+            report = await self._run_hook(hook, miner, action, HookPhase.BEFORE, origin)
             if report.aborted:
                 return f"aborted by hook '{hook.name}': {report.abort_reason}"
         return None
@@ -226,16 +228,18 @@ class MinerActionHookService(MinerActionHookServiceInterface):
             return
 
         self.cancel_pending(miner.id)
-        self._pending[miner.id] = asyncio.create_task(self._run_after(miner, event.action, hooks))
+        self._pending[miner.id] = asyncio.create_task(self._run_after(miner, event.action, event.origin, hooks))
 
     def pending_task(self, miner_id: EntityId) -> Optional[asyncio.Task]:
         """The after steps waiting to run on a miner, if any."""
         return self._pending.get(miner_id)
 
-    async def _run_after(self, miner: Miner, action: MinerAction, hooks: List[MinerActionHook]) -> None:
+    async def _run_after(
+        self, miner: Miner, action: MinerAction, origin: ActionOrigin, hooks: List[MinerActionHook]
+    ) -> None:
         try:
             for hook in hooks:
-                await self._run_hook(hook, miner, action, HookPhase.AFTER)
+                await self._run_hook(hook, miner, action, HookPhase.AFTER, origin)
         finally:
             if self._pending.get(miner.id) is asyncio.current_task():
                 del self._pending[miner.id]
@@ -245,7 +249,7 @@ class MinerActionHookService(MinerActionHookServiceInterface):
         hook = self.get_hook(hook_id)
         miner = self._get_miner(hook.miner_id)
         action = action or hook.trigger.actions[0]
-        return await self._run_hook(hook, miner, action, hook.trigger.phase, dry_run=True)
+        return await self._run_hook(hook, miner, action, hook.trigger.phase, ActionOrigin.manual(), dry_run=True)
 
     def _matching(
         self, miner: Miner, action: MinerAction, phase: HookPhase, origin: ActionOrigin
@@ -258,6 +262,7 @@ class MinerActionHookService(MinerActionHookServiceInterface):
         miner: Miner,
         action: MinerAction,
         phase: HookPhase,
+        origin: ActionOrigin,
         dry_run: bool = False,
     ) -> HookExecutionReport:
         outcomes: List[HookStepOutcome] = []
@@ -295,8 +300,20 @@ class MinerActionHookService(MinerActionHookServiceInterface):
                 cancelled=cancelled,
                 dry_run=dry_run,
             )
+            if not dry_run:
+                self._save_last_run(hook, action, origin, report)
             await self._publish(miner, action, report)
         return report
+
+    def _save_last_run(
+        self, hook: MinerActionHook, action: MinerAction, origin: ActionOrigin, report: HookExecutionReport
+    ) -> None:
+        run = HookRun(ran_at=datetime.now(timezone.utc), action=action, origin_type=origin.type, report=report)
+        try:
+            self._hook_repo.save_last_run(hook.id, run)
+        except Exception as e:  # pylint: disable=broad-exception-caught
+            if self._logger:
+                self._logger.error(f"Failed to record the run of hook '{hook.name}': {e}")
 
     async def _publish(self, miner: Miner, action: MinerAction, report: HookExecutionReport) -> None:
         if not self._event_bus:
