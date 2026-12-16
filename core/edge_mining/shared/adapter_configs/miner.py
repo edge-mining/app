@@ -6,9 +6,9 @@ of the Edge Mining application.
 import ipaddress
 from dataclasses import asdict, dataclass, field
 from enum import Enum
-from typing import Optional
+from typing import Optional, Tuple
 
-from edge_mining.domain.miner.common import MinerControllerAdapter, MinerControllerProtocol
+from edge_mining.domain.miner.common import MinerControllerAdapter, MinerControllerProtocol, MinerFeatureType
 from edge_mining.domain.miner.value_objects import HashRate
 from edge_mining.shared.interfaces.config import MinerControllerConfig
 
@@ -52,33 +52,92 @@ class MinerControllerDummyConfig(MinerControllerConfig):
         )
 
 
+# Features the Home Assistant miner controller can provide, each read from or sent to one entity.
+HOME_ASSISTANT_API_CONTROLLER_FEATURES: Tuple[MinerFeatureType, ...] = (
+    MinerFeatureType.POWER_CONTROL,
+    MinerFeatureType.POWER_STATUS_MONITORING,
+    MinerFeatureType.POWER_MONITORING,
+    MinerFeatureType.EXTERNAL_FAN_CONTROL,
+    MinerFeatureType.FAN_SPEED_EXTERNAL_MONITORING,
+    MinerFeatureType.INLET_TEMPERATURE_MONITORING,
+    MinerFeatureType.OUTLET_TEMPERATURE_MONITORING,
+)
+
+
 @dataclass(frozen=True)
-class MinerControllerGenericSocketHomeAssistantAPIConfig(MinerControllerConfig):
+class HomeAssistantFeatureEntity:
+    """The Home Assistant entity that provides one miner feature."""
+
+    feature_type: MinerFeatureType
+    entity_id: str
+    unit: Optional[str] = None  # None uses the unit reported by Home Assistant
+
+    def to_dict(self) -> dict:
+        """Converts the mapping into a serializable dictionary"""
+        return {"feature_type": self.feature_type.value, "entity_id": self.entity_id, "unit": self.unit}
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "HomeAssistantFeatureEntity":
+        """Create a mapping from a dictionary"""
+        return cls(
+            feature_type=MinerFeatureType(data["feature_type"]),
+            entity_id=str(data.get("entity_id", "")).strip(),
+            unit=data.get("unit") or None,
+        )
+
+
+@dataclass(frozen=True)
+class MinerControllerHomeAssistantAPIConfig(MinerControllerConfig):
     """
-    Miner controller configuration. It encapsulate the configuration parameters
-    to control a miner via Home Assistant's entities of a smart socket.
+    Miner controller configuration. It maps each miner feature the controller
+    provides to the Home Assistant entity that serves it (a smart plug powering
+    the miner, a plug or fan entity driving an external fan, temperature sensors, ...).
     """
 
-    entity_switch: str = field(default="switch.miner_socket")
-    entity_power: str = field(default="sensor.miner_power")
-    unit_power: str = field(default="W")
+    features: Tuple[HomeAssistantFeatureEntity, ...] = field(default_factory=tuple)
+
+    def entity_for(self, feature_type: MinerFeatureType) -> Optional[HomeAssistantFeatureEntity]:
+        """The entity mapped to a feature, if any."""
+        for mapping in self.features:
+            if mapping.feature_type == feature_type:
+                return mapping
+        return None
 
     def is_valid(self, adapter_type: MinerControllerAdapter) -> bool:
         """
         Check if the configuration is valid for the given adapter type.
-        For Generic Socket Home Assistant API Miner Controller,
-        it is valid if the adapter type matches.
+        It is valid when it maps at least one feature, every feature is supported
+        by the controller and mapped once, and every entity ID looks like 'domain.object_id'.
         """
-        return adapter_type == MinerControllerAdapter.GENERIC_SOCKET_HOME_ASSISTANT_API
+        if adapter_type != MinerControllerAdapter.HOME_ASSISTANT_API or not self.features:
+            return False
+
+        feature_types = [mapping.feature_type for mapping in self.features]
+        if len(feature_types) != len(set(feature_types)):
+            return False
+
+        return all(
+            mapping.feature_type in HOME_ASSISTANT_API_CONTROLLER_FEATURES and "." in mapping.entity_id
+            for mapping in self.features
+        )
 
     def to_dict(self) -> dict:
         """Converts the configuration object into a serializable dictionary"""
-        return {**asdict(self)}
+        return {"features": [mapping.to_dict() for mapping in self.features]}
 
     @classmethod
     def from_dict(cls, data: dict):
-        """Create a configuration object from a dictionary"""
-        return cls(**data)
+        """Create a configuration object from a dictionary.
+
+        Mappings with an unknown feature type are skipped.
+        """
+        known_types = {feature_type.value for feature_type in MinerFeatureType}
+        features = tuple(
+            HomeAssistantFeatureEntity.from_dict(item)
+            for item in data.get("features", []) or []
+            if isinstance(item, dict) and item.get("feature_type") in known_types
+        )
+        return cls(features=features)
 
 
 @dataclass(frozen=True)

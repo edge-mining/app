@@ -391,6 +391,27 @@ class ServiceHomeAssistantAPI(ExternalServicePort):
                 self.logger.error(f"Unexpected error setting Home Assistant entity '{entity_id}': {e}")
             return False
 
+    async def set_fan_percentage(self, entity_id: str, percentage: int) -> bool:
+        """Sets the speed of a fan entity as a percentage (0-100)."""
+        if not self.client:
+            if self.logger:
+                self.logger.error("Home Assistant client is not initialized.")
+            return False
+        try:
+            await self.client.trigger_service(
+                domain="fan",
+                service="set_percentage",
+                entity_id=entity_id,
+                percentage=max(0, min(100, percentage)),
+            )
+            if self.logger:
+                self.logger.debug(f"Set HA fan '{entity_id}' to {percentage}%.")
+            return True
+        except Exception as e:
+            if self.logger:
+                self.logger.error(f"Error setting speed of Home Assistant fan '{entity_id}': {e}")
+            return False
+
     async def get_entity_history(self, entity_id: str, start: Timestamp, end: Timestamp) -> Optional[EntityHistory]:
         """Retrieves the history of a Home Assistant entity."""
         if self.logger:

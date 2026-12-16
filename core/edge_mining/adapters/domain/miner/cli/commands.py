@@ -19,7 +19,9 @@ from edge_mining.domain.miner.entities import MinerController
 from edge_mining.domain.miner.value_objects import HashRate
 from edge_mining.shared.adapter_configs.miner import (
     MinerControllerDummyConfig,
-    MinerControllerGenericSocketHomeAssistantAPIConfig,
+    HOME_ASSISTANT_API_CONTROLLER_FEATURES,
+    HomeAssistantFeatureEntity,
+    MinerControllerHomeAssistantAPIConfig,
     MinerControllerPyASICConfig,
 )
 from edge_mining.shared.adapter_maps.miner import MINER_CONTROLLER_TYPE_EXTERNAL_SERVICE_MAP
@@ -714,48 +716,42 @@ def handle_miner_controller_dummy_config(
     )
 
 
-def handle_miner_controller_generic_socket_home_assistant_api_config(
+def handle_miner_controller_home_assistant_api_config(
     miner: Optional[Miner],
     current_config: Optional[MinerControllerConfig] = None,
 ) -> MinerControllerConfig:
-    """Handle configuration for the Generic Socket Home Assistant API Miner Controller."""
-    click.echo(click.style("\n--- Generic Socket Home Assistant API Miner Controller Configuration ---", fg="yellow"))
+    """Handle configuration for the Home Assistant API Miner Controller.
 
-    # Default values from hardcoded values
-    default_entity_switch = "switch.miner_socket"
-    default_entity_power = "sensor.miner_power"
-    default_unit_power = "W"
+    Asks, for each feature the controller can provide, the entity that serves it;
+    an empty entity leaves the feature out.
+    """
+    click.echo(click.style("\n--- Home Assistant API Miner Controller Configuration ---", fg="yellow"))
+    click.echo("For each feature, enter the Home Assistant entity that provides it (empty to skip).")
 
-    # Try to get defaults from current_config
-    if current_config and current_config.is_valid(MinerControllerAdapter.GENERIC_SOCKET_HOME_ASSISTANT_API):
-        config: MinerControllerGenericSocketHomeAssistantAPIConfig = cast(
-            MinerControllerGenericSocketHomeAssistantAPIConfig, current_config
-        )
-        default_entity_switch = config.entity_switch
-        default_entity_power = config.entity_power
-        default_unit_power = config.unit_power
+    current: Optional[MinerControllerHomeAssistantAPIConfig] = None
+    if isinstance(current_config, MinerControllerHomeAssistantAPIConfig):
+        current = current_config
 
-    entity_switch: str = click.prompt(
-        "Entity ID for the switch (eg. switch.miner_socket)",
-        type=str,
-        default=default_entity_switch,
-    )
-    entity_power: str = click.prompt(
-        "Entity ID for the power sensor (eg. sensor.miner_power)",
-        type=str,
-        default=default_entity_power,
-    )
-    unit_power: str = click.prompt(
-        "Unit of power measurement (eg. W, kW)",
-        type=str,
-        default=default_unit_power,
-    )
+    features: List[HomeAssistantFeatureEntity] = []
+    for feature_type in HOME_ASSISTANT_API_CONTROLLER_FEATURES:
+        existing = current.entity_for(feature_type) if current else None
+        entity_id: str = click.prompt(
+            f"Entity for {feature_type.value}",
+            type=str,
+            default=existing.entity_id if existing else "",
+            show_default=bool(existing),
+        ).strip()
+        if not entity_id:
+            continue
+        unit: str = click.prompt(
+            f"Unit for {feature_type.value} (empty uses the unit reported by Home Assistant)",
+            type=str,
+            default=(existing.unit or "") if existing else "",
+            show_default=bool(existing and existing.unit),
+        ).strip()
+        features.append(HomeAssistantFeatureEntity(feature_type=feature_type, entity_id=entity_id, unit=unit or None))
 
-    return MinerControllerGenericSocketHomeAssistantAPIConfig(
-        entity_switch=entity_switch,
-        entity_power=entity_power,
-        unit_power=unit_power,
-    )
+    return MinerControllerHomeAssistantAPIConfig(features=tuple(features))
 
 
 def handle_miner_controller_pyasic_config(
@@ -829,10 +825,8 @@ def handle_miner_controller_configuration(
 
     if adapter_type.value == MinerControllerAdapter.DUMMY.value:
         config = handle_miner_controller_dummy_config(miner=miner, current_config=current_config)
-    elif adapter_type.value == MinerControllerAdapter.GENERIC_SOCKET_HOME_ASSISTANT_API.value:
-        config = handle_miner_controller_generic_socket_home_assistant_api_config(
-            miner=miner, current_config=current_config
-        )
+    elif adapter_type.value == MinerControllerAdapter.HOME_ASSISTANT_API.value:
+        config = handle_miner_controller_home_assistant_api_config(miner=miner, current_config=current_config)
     elif adapter_type.value == MinerControllerAdapter.PYASIC.value:
         config = handle_miner_controller_pyasic_config(miner=miner, current_config=current_config)
     else:

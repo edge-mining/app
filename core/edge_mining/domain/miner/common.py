@@ -86,7 +86,7 @@ class MinerControllerAdapter(AdapterType):
     """Types of miner controller adapter."""
 
     DUMMY = "dummy"
-    GENERIC_SOCKET_HOME_ASSISTANT_API = "generic_socket_home_assistant_api"
+    HOME_ASSISTANT_API = "home_assistant_api"
     PYASIC = "pyasic"
 
 
