@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Home Assistant miner controller with configurable features** (#84): a controller whose configuration maps each miner feature to a Home Assistant entity, so the devices around a miner can be attached to it: the smart plug powering it, a plug or fan entity driving an external fan, temperature sensors in the intake and exhaust air flow.
+  - Supported features: power control, power status, power consumption, external fan control, external fan speed, inlet and outlet temperature. The controller provides only the features mapped in its configuration, and the features of the miners using it are updated when the mapping changes.
+  - The unit of each value can be set, otherwise the one reported by Home Assistant is used.
+  - The external fan control port can now turn the fan on and off and read whether it is on, besides setting its speed. With a fan entity the speed is sent as a percentage; with a plug or switch the fan turns off at 0 and on above 0.
+  - The controller form lists the mapped features, one row each with its entity, with entity suggestions from the linked Home Assistant service.
 - **Separate power and mining status** (#78): the miner status no longer comes from a single feature shared by the firmware and the smart plug.
   - `status_monitoring` is replaced by `power_status_monitoring` (on / off, from a smart plug) and `mining_status_monitoring` (mining / paused, from the miner firmware).
   - The miner state snapshot now reports `power_status` and `mining_status`, also available as `miner_state.power_status` and `miner_state.mining_status` in rule conditions. The overall `status` is derived from them: off when the plug is off (the firmware is not even asked), on when mining, the new `paused` state when powered but not mining, unknown otherwise. A plug alone still reports on when powered.
@@ -24,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Generic socket controller replaced by the Home Assistant controller** (#84): the `generic_socket_home_assistant_api` controller type is removed. A database migration converts existing socket controllers into Home Assistant controllers mapping power control and power status to the switch entity and power consumption to the power entity, keeping their IDs, so the miner features and their priorities are preserved. No manual step is needed.
 - **Start and stop of a miner** (#78): start powers the miner on when the plug is off, otherwise resumes mining through the firmware; stop pauses mining through the firmware when possible, leaving the miner powered, otherwise powers it off, and does nothing when the plug is already off. The optimizer powers a miner on before starting it when its plug is off, and can now drive a miner with power control only. Start rules are also evaluated when the miner is paused.
 - **Home Assistant client upgraded to `homeassistant_api` 6.2.0**, which also provides the WebSocket API (entity registry, config entries) for future features. The Home Assistant service now uses the library's `AsyncClient` and owns its HTTP session, closing it on disconnect and after a failed connection. `aiohttp`, used directly by the pool performance trackers, is now declared as a dependency instead of being installed only as a dependency of the old library (#68).
 
