@@ -12,7 +12,7 @@ import {
   PhLink,
   PhPlugs,
   PhHardDrive,
-  PhPlug,
+  PhHouse,
 } from "@phosphor-icons/vue";
 import ConfirmDialog from "../ConfirmDialog.vue";
 import EdgeMiningCard, { type CardStyleConfig } from "../EdgeMiningCard.vue";
@@ -86,7 +86,7 @@ const adapterConfig = computed(() => {
       },
     },
     home_assistant_api: {
-      icon: PhPlug,
+      icon: PhHouse,
       badgeClass: "bg-sky-500/20 text-sky-400",
       styleConfig: {
         gradient: "hover:from-sky-500/20 hover:to-blue-500/10",

@@ -12,7 +12,7 @@ import {
   PhGear,
   PhLego,
   PhHardDrive,
-  PhPlug,
+  PhHouse,
 } from "@phosphor-icons/vue";
 
 const minerControllerStore = useMinerControllerStore();
@@ -32,7 +32,7 @@ function getAdapterIcon(type: string) {
   const icons: Record<string, typeof PhGear> = {
     dummy: PhLego,
     pyasic: PhHardDrive,
-    home_assistant_api: PhPlug,
+    home_assistant_api: PhHouse,
   };
   return icons[type.toLowerCase()] || PhGear;
 }
