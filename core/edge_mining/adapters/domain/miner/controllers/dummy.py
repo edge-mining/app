@@ -357,6 +357,18 @@ class DummyMinerController(
 
     # --- ExternalFanControlPort ---
 
+    async def turn_on_external_fan(self) -> bool:
+        """Simulate turning the external fan on at full speed."""
+        return await self.set_external_fan_speed(100.0)
+
+    async def turn_off_external_fan(self) -> bool:
+        """Simulate turning the external fan off."""
+        return await self.set_external_fan_speed(0.0)
+
+    async def get_external_fan_status(self) -> PowerStatus:
+        """Get whether the simulated external fan is on or off."""
+        return PowerStatus.ON if self._external_fan_speed > 0 else PowerStatus.OFF
+
     async def set_external_fan_speed(self, speed_percent: float) -> bool:
         """Simulate setting external fan speed."""
         if self.logger:

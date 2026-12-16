@@ -12,7 +12,7 @@ import {
   PhLink,
   PhPlugs,
   PhHardDrive,
-  PhPlug,
+  PhHouse,
 } from "@phosphor-icons/vue";
 import ConfirmDialog from "../ConfirmDialog.vue";
 import EdgeMiningCard, { type CardStyleConfig } from "../EdgeMiningCard.vue";
@@ -64,7 +64,7 @@ const runningAssignedMiners = computed(() => {
 // Adapter type configuration for styling
 const adapterConfig = computed(() => {
   const type = props.minerController.adapter_type;
-  
+
   // Define configs for known adapter types
   const configs: Record<MinerControllerAdapter, { icon: typeof PhGear; styleConfig: CardStyleConfig; badgeClass: string }> = {
     dummy: {
@@ -85,8 +85,8 @@ const adapterConfig = computed(() => {
         accentBorder: "border-l-base-300/50 hover:border-l-emerald-500",
       },
     },
-    generic_socket_home_assistant_api: {
-      icon: PhPlug,
+    home_assistant_api: {
+      icon: PhHouse,
       badgeClass: "bg-sky-500/20 text-sky-400",
       styleConfig: {
         gradient: "hover:from-sky-500/20 hover:to-blue-500/10",
@@ -144,7 +144,7 @@ function cancelDelete() {
       <span class="badge badge-sm max-w-[10rem] px-2 overflow-hidden" :class="adapterConfig.badgeClass" :title="formatType(minerController.adapter_type)">
         <span class="marquee-on-overflow">{{ formatType(minerController.adapter_type) }}</span>
       </span>
-      
+
       <!-- ID -->
       <ResourceId v-if="minerController.id" :id="minerController.id" />
     </template>
@@ -173,7 +173,7 @@ function cancelDelete() {
         <PhCpu :size="16" class="text-base-content/50" />
         <span class="text-sm font-medium text-base-content/70">Assigned Miners</span>
       </div>
-      
+
       <div v-if="assignedMiners.length > 0" class="space-y-2">
         <!-- Stats Row -->
         <div class="flex items-center gap-4">
@@ -210,7 +210,7 @@ function cancelDelete() {
           </span>
         </div>
       </div>
-      
+
       <div v-else class="text-sm text-base-content/40 italic py-2">
         No miners assigned
       </div>
@@ -239,7 +239,7 @@ function cancelDelete() {
         </div>
 
         <!-- Config indicator -->
-        <div 
+        <div
           v-if="minerController.config && Object.keys(minerController.config).length > 0"
           class="flex items-center gap-1 text-xs text-base-content/40 flex-shrink-0"
           :title="`${Object.keys(minerController.config).length} config properties`"
@@ -262,4 +262,3 @@ function cancelDelete() {
     @cancel="cancelDelete"
   />
 </template>
-

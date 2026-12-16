@@ -2,7 +2,7 @@
 
 import ipaddress
 import uuid
-from typing import Dict, Optional, Union, cast
+from typing import Dict, List, Optional, Union, cast
 
 from pydantic import BaseModel, Field, field_serializer, field_validator
 
@@ -31,7 +31,9 @@ from edge_mining.domain.miner.value_objects import (
 )
 from edge_mining.shared.adapter_configs.miner import (
     MinerControllerDummyConfig,
-    MinerControllerGenericSocketHomeAssistantAPIConfig,
+    HOME_ASSISTANT_API_CONTROLLER_FEATURES,
+    HomeAssistantFeatureEntity,
+    MinerControllerHomeAssistantAPIConfig,
     MinerControllerPyASICConfig,
 )
 from edge_mining.shared.adapter_maps.miner import MINER_CONTROLLER_CONFIG_TYPE_MAP
@@ -816,14 +818,25 @@ class MinerControllerDummyConfigSchema(BaseModel):
         validate_assignment = True
 
 
-class MinerControllerGenericSocketHomeAssistantAPIConfigSchema(BaseModel):
-    """Schema for MinerControllerGenericSocketHomeAssistantAPIConfig."""
+class HomeAssistantFeatureEntitySchema(BaseModel):
+    """Schema for the Home Assistant entity that provides one miner feature."""
 
-    entity_switch: str = Field(..., description="Home Assistant switch entity for the miner")
-    entity_power: str = Field(..., description="Home Assistant power sensor entity for the miner")
-    unit_power: str = Field(default="W", description="Power unit of the sensor")
+    feature_type: MinerFeatureType = Field(..., description="Miner feature provided by the entity")
+    entity_id: str = Field(..., description="Home Assistant entity ID (e.g. 'switch.miner_plug')")
+    unit: Optional[str] = Field(
+        default=None, description="Unit of the entity value (empty uses the unit reported by Home Assistant)"
+    )
 
-    @field_validator("entity_switch", "entity_power")
+    @field_validator("feature_type")
+    @classmethod
+    def validate_feature_type(cls, v: MinerFeatureType) -> MinerFeatureType:
+        """Validate that the controller can provide the feature."""
+        if MinerFeatureType(v) not in HOME_ASSISTANT_API_CONTROLLER_FEATURES:
+            allowed = [feature_type.value for feature_type in HOME_ASSISTANT_API_CONTROLLER_FEATURES]
+            raise ValueError(f"Feature must be one of {allowed}")
+        return v
+
+    @field_validator("entity_id")
     @classmethod
     def validate_entity_id(cls, v: str) -> str:
         """Validate that the value is a plausible Home Assistant entity ID."""
@@ -832,14 +845,46 @@ class MinerControllerGenericSocketHomeAssistantAPIConfigSchema(BaseModel):
             raise ValueError("Entity ID must be a non-empty string containing a dot (e.g., 'domain.object_id')")
         return v
 
-    def to_model(self) -> MinerControllerGenericSocketHomeAssistantAPIConfig:
+    @field_validator("unit")
+    @classmethod
+    def validate_unit(cls, v: Optional[str]) -> Optional[str]:
+        """Treat an empty unit as not set."""
+        if v is not None:
+            v = v.strip() or None
+        return v
+
+
+class MinerControllerHomeAssistantAPIConfigSchema(BaseModel):
+    """Schema for MinerControllerHomeAssistantAPIConfig."""
+
+    features: List[HomeAssistantFeatureEntitySchema] = Field(
+        ..., min_length=1, description="Miner features provided by the controller, each with its entity"
+    )
+
+    @field_validator("features")
+    @classmethod
+    def validate_unique_features(
+        cls, v: List[HomeAssistantFeatureEntitySchema]
+    ) -> List[HomeAssistantFeatureEntitySchema]:
+        """Validate that each feature is mapped once."""
+        feature_types = [MinerFeatureType(mapping.feature_type) for mapping in v]
+        if len(feature_types) != len(set(feature_types)):
+            raise ValueError("Each feature can be mapped to only one entity")
+        return v
+
+    def to_model(self) -> MinerControllerHomeAssistantAPIConfig:
         """
-        Convert schema to MinerControllerGenericSocketHomeAssistantAPIConfig adapter configuration model instance.
+        Convert schema to MinerControllerHomeAssistantAPIConfig adapter configuration model instance.
         """
-        return MinerControllerGenericSocketHomeAssistantAPIConfig(
-            entity_switch=self.entity_switch,
-            entity_power=self.entity_power,
-            unit_power=self.unit_power,
+        return MinerControllerHomeAssistantAPIConfig(
+            features=tuple(
+                HomeAssistantFeatureEntity(
+                    feature_type=MinerFeatureType(mapping.feature_type),
+                    entity_id=mapping.entity_id,
+                    unit=mapping.unit,
+                )
+                for mapping in self.features
+            )
         )
 
     class Config:
@@ -941,11 +986,11 @@ MINER_CONTROLLER_CONFIG_SCHEMA_MAP: Dict[
     type[MinerControllerConfig],
     Union[
         type[MinerControllerDummyConfigSchema],
-        type[MinerControllerGenericSocketHomeAssistantAPIConfigSchema],
+        type[MinerControllerHomeAssistantAPIConfigSchema],
         type[MinerControllerPyASICConfigSchema],
     ],
 ] = {
     MinerControllerDummyConfig: MinerControllerDummyConfigSchema,
-    MinerControllerGenericSocketHomeAssistantAPIConfig: MinerControllerGenericSocketHomeAssistantAPIConfigSchema,
+    MinerControllerHomeAssistantAPIConfig: MinerControllerHomeAssistantAPIConfigSchema,
     MinerControllerPyASICConfig: MinerControllerPyASICConfigSchema,
 }

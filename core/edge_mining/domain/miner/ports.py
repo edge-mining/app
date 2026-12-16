@@ -46,6 +46,14 @@ class MinerFeaturePort(ABC):
                 features.append(base.feature_type)
         return features
 
+    def supported_features(self) -> List[MinerFeatureType]:
+        """The features this adapter instance actually provides.
+
+        Defaults to every feature declared by its class. Adapters whose features
+        depend on their configuration narrow it to the configured ones.
+        """
+        return self.__class__.get_supported_features()
+
 
 # --- Monitoring Ports (read-only) ---
 
@@ -212,13 +220,31 @@ class InternalFanControlPort(MinerFeaturePort):
 
 
 class ExternalFanControlPort(MinerFeaturePort):
-    """Port for controlling external fan speed (e.g., ESPHome devices)."""
+    """Port for controlling a fan outside the miner (e.g. a fan on a smart plug or an ESPHome device)."""
 
     feature_type = MinerFeatureType.EXTERNAL_FAN_CONTROL
 
     @abstractmethod
+    async def turn_on_external_fan(self) -> bool:
+        """Turns the external fan on. Returns True on success."""
+        raise NotImplementedError
+
+    @abstractmethod
+    async def turn_off_external_fan(self) -> bool:
+        """Turns the external fan off. Returns True on success."""
+        raise NotImplementedError
+
+    @abstractmethod
+    async def get_external_fan_status(self) -> PowerStatus:
+        """Gets whether the external fan is on or off."""
+        raise NotImplementedError
+
+    @abstractmethod
     async def set_external_fan_speed(self, speed_percent: float) -> bool:
-        """Sets external fan speed as a percentage (0-100). Returns True on success."""
+        """Sets external fan speed as a percentage (0-100). Returns True on success.
+
+        A fan that only switches on and off turns off at 0 and on above 0.
+        """
         raise NotImplementedError
 
 

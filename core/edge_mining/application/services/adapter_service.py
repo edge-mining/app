@@ -35,8 +35,8 @@ from edge_mining.adapters.domain.home_load.history_providers.home_assistant_api_
     HomeAssistantAPIEnergyLoadHistoryProviderFactory,
 )
 from edge_mining.adapters.domain.miner.controllers.dummy import DummyMinerController
-from edge_mining.adapters.domain.miner.controllers.generic_socket_home_assistant_api import (
-    GenericSocketHomeAssistantAPIMinerControllerAdapterFactory,
+from edge_mining.adapters.domain.miner.controllers.home_assistant_api import (
+    HomeAssistantAPIMinerControllerAdapterFactory,
 )
 from edge_mining.adapters.domain.miner.controllers.pyasic import PyASICMinerControllerAdapterFactory
 from edge_mining.adapters.domain.notification.notifiers.dummy import DummyNotifier
@@ -353,9 +353,9 @@ class AdapterService(AdapterServiceInterface):
                     hashrate_max=miner.hash_rate_max,
                     logger=self.logger,
                 )
-            elif miner_controller.adapter_type == MinerControllerAdapter.GENERIC_SOCKET_HOME_ASSISTANT_API:
-                # --- Generic Socket Home Assistant API Controller ---
-                miner_controller_factory = GenericSocketHomeAssistantAPIMinerControllerAdapterFactory()
+            elif miner_controller.adapter_type == MinerControllerAdapter.HOME_ASSISTANT_API:
+                # --- Home Assistant API Controller ---
+                miner_controller_factory = HomeAssistantAPIMinerControllerAdapterFactory()
 
                 miner_controller_factory.from_miner(miner)
 
@@ -744,7 +744,7 @@ class AdapterService(AdapterServiceInterface):
             if not adapter:
                 continue
 
-            supported = set(adapter.__class__.get_supported_features())
+            supported = set(adapter.supported_features())
             stored = {f.feature_type for f in miner.get_features_by_controller(controller_id)}
 
             # Add missing features
@@ -806,7 +806,7 @@ class AdapterService(AdapterServiceInterface):
                 continue
 
             # Verify the adapter actually supports the requested feature type
-            if feature_type not in adapter.__class__.get_supported_features():
+            if feature_type not in adapter.supported_features():
                 if self.logger:
                     self.logger.error(
                         f"Adapter for controller {feature.controller_id} does not support feature {feature_type.value}."

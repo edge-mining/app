@@ -1643,6 +1643,11 @@ class ConfigurationService(ConfigurationServiceInterface):
             )
         )
 
+        # The new configuration may provide different features: align the miners using it.
+        if self.adapter_service:
+            for miner in self.miner_repo.get_by_controller_id(controller_id):
+                await self.adapter_service.sync_miner_features(miner)
+
         return controller
 
     async def set_miner_controller(self, controller_id: EntityId, miner_id: EntityId) -> None:
@@ -1658,7 +1663,7 @@ class ConfigurationService(ConfigurationServiceInterface):
         if not controller:
             raise MinerControllerNotFoundError(f"Controller with ID {controller_id} does not exist.")
 
-        # Discover supported features via adapter's MRO
+        # Discover the features the adapter provides
         if not self.adapter_service:
             raise MinerControllerConfigurationError("Adapter service is required to discover supported features.")
 
@@ -1666,7 +1671,7 @@ class ConfigurationService(ConfigurationServiceInterface):
         if not adapter:
             raise MinerControllerConfigurationError(f"Could not initialize adapter for controller {controller_id}.")
 
-        supported_features = adapter.__class__.get_supported_features()
+        supported_features = adapter.supported_features()
 
         # Auto-create features (enabled=True, priority=50)
         for feature_type in supported_features:

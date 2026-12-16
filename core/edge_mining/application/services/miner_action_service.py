@@ -606,7 +606,7 @@ class MinerActionService(MinerActionServiceInterface):
         if not adapter:
             raise MinerControllerConfigurationError(f"Could not initialize adapter for controller {controller_id}.")
 
-        return list(adapter.__class__.get_supported_features())
+        return list(adapter.supported_features())
 
     async def test_miner_controller_connection(self, controller: MinerController) -> MinerStateSnapshot:
         """Test the connection of a (possibly unsaved) miner controller.

@@ -180,7 +180,7 @@ function getControllerAdapterType(controllerId: string): string | undefined {
 const adapterBadgeClass: Record<string, string> = {
   dummy: "bg-slate-500/20 text-slate-400",
   pyasic: "bg-emerald-500/20 text-emerald-400",
-  generic_socket_home_assistant_api: "bg-sky-500/20 text-sky-400",
+  home_assistant_api: "bg-sky-500/20 text-sky-400",
 };
 
 function getAdapterBadgeClass(controllerId: string): string {
