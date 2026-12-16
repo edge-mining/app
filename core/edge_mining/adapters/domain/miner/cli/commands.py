@@ -404,7 +404,7 @@ def start_miner(
 ) -> Miner:
     """Start a miner."""
     try:
-        status = run_async_func(miner_action_service.start_miner(miner_id=miner.id, notifiers=[]))
+        status = run_async_func(miner_action_service.start_miner(miner_id=miner.id))
         if status:
             click.echo(
                 click.style(
@@ -433,7 +433,7 @@ def stop_miner(
 ) -> Miner:
     """stop a miner."""
     try:
-        status = run_async_func(miner_action_service.stop_miner(miner_id=miner.id, notifiers=[]))
+        status = run_async_func(miner_action_service.stop_miner(miner_id=miner.id))
         if status:
             click.echo(
                 click.style(

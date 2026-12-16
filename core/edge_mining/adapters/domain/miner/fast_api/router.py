@@ -25,12 +25,10 @@ from edge_mining.adapters.infrastructure.api.error_logging import ErrorLoggingRo
 
 # Import dependency injection setup functions
 from edge_mining.adapters.infrastructure.api.setup import (
-    get_adapter_service,
     get_config_service,
     get_miner_action_service,
 )
 from edge_mining.application.interfaces import (
-    AdapterServiceInterface,
     ConfigurationServiceInterface,
     MinerActionServiceInterface,
 )
@@ -40,13 +38,11 @@ from edge_mining.domain.miner.common import MinerControllerAdapter, MinerFeature
 from edge_mining.domain.miner.exceptions import (
     MinerControllerAlreadyExistsError,
     MinerControllerConfigurationError,
+    MinerBusyError,
     MinerControllerNotFoundError,
     MinerNotActiveError,
     MinerNotFoundError,
 )
-from edge_mining.domain.notification.exceptions import NotifierNotFoundError
-from edge_mining.domain.notification.ports import NotificationPort
-from edge_mining.domain.optimization_unit.aggregate_roots import EnergyOptimizationUnit
 from edge_mining.shared.external_services.common import ExternalServiceAdapter
 from edge_mining.shared.interfaces.config import Configuration, MinerControllerConfig
 
@@ -170,43 +166,15 @@ async def remove_miner(
         raise HTTPException(status_code=500, detail=str(e)) from e
 
 
-async def _unit_notifiers(
-    miner_id: EntityId,
-    config_service: ConfigurationServiceInterface,
-    adapter_service: AdapterServiceInterface,
-) -> List[NotificationPort]:
-    """The notifiers of the optimization units the miner belongs to, if any."""
-    optimization_units: List[EnergyOptimizationUnit] = config_service.filter_optimization_units(
-        filter_by_miners=[miner_id]
-    )
-    notifier_ids: List[EntityId] = []
-    for unit in optimization_units or []:
-        if unit.notifier_ids:
-            notifier_ids.extend(unit.notifier_ids)
-
-    notifiers: List[NotificationPort] = []
-    for notifier_id in set(notifier_ids):
-        try:
-            notifier = await adapter_service.get_notifier(notifier_id)
-            if notifier is not None:
-                notifiers.append(notifier)
-        except NotifierNotFoundError:
-            continue
-    return notifiers
-
-
 async def _run_miner_action(
     miner_id: EntityId,
-    action: Callable[[EntityId, List[NotificationPort]], Awaitable[bool]],
+    action: Callable[[EntityId], Awaitable[bool]],
     failure_detail: str,
     config_service: ConfigurationServiceInterface,
-    adapter_service: AdapterServiceInterface,
 ) -> MinerSchema:
-    """Run an action on a miner, notifying the units it belongs to, and return the miner."""
+    """Run an action on a miner and return the miner."""
     try:
-        notifiers = await _unit_notifiers(miner_id, config_service, adapter_service)
-
-        if not await action(miner_id, notifiers):
+        if not await action(miner_id):
             raise HTTPException(status_code=500, detail=failure_detail)
 
         miner = config_service.get_miner(miner_id)
@@ -218,6 +186,8 @@ async def _run_miner_action(
         raise
     except MinerNotFoundError as e:
         raise HTTPException(status_code=404, detail="Miner not found") from e
+    except MinerBusyError as e:
+        raise HTTPException(status_code=409, detail=str(e)) from e
     except (MinerNotActiveError, MinerControllerConfigurationError) as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
     except Exception as e:
@@ -229,12 +199,9 @@ async def start_miner(
     miner_id: EntityId,
     action_service: Annotated[MinerActionServiceInterface, Depends(get_miner_action_service)],
     config_service: Annotated[ConfigurationServiceInterface, Depends(get_config_service)],
-    adapter_service: Annotated[AdapterServiceInterface, Depends(get_adapter_service)],
 ) -> MinerSchema:
     """Start a miner: power it on if it is off, otherwise resume mining."""
-    return await _run_miner_action(
-        miner_id, action_service.start_miner, "Failed to start miner", config_service, adapter_service
-    )
+    return await _run_miner_action(miner_id, action_service.start_miner, "Failed to start miner", config_service)
 
 
 @router.post("/miners/{miner_id}/stop", response_model=MinerSchema)
@@ -242,12 +209,9 @@ async def stop_miner(
     miner_id: EntityId,
     action_service: Annotated[MinerActionServiceInterface, Depends(get_miner_action_service)],
     config_service: Annotated[ConfigurationServiceInterface, Depends(get_config_service)],
-    adapter_service: Annotated[AdapterServiceInterface, Depends(get_adapter_service)],
 ) -> MinerSchema:
     """Stop a miner: pause mining if possible, otherwise power it off."""
-    return await _run_miner_action(
-        miner_id, action_service.stop_miner, "Failed to stop miner", config_service, adapter_service
-    )
+    return await _run_miner_action(miner_id, action_service.stop_miner, "Failed to stop miner", config_service)
 
 
 @router.post("/miners/{miner_id}/mining/pause", response_model=MinerSchema)
@@ -255,12 +219,9 @@ async def pause_mining(
     miner_id: EntityId,
     action_service: Annotated[MinerActionServiceInterface, Depends(get_miner_action_service)],
     config_service: Annotated[ConfigurationServiceInterface, Depends(get_config_service)],
-    adapter_service: Annotated[AdapterServiceInterface, Depends(get_adapter_service)],
 ) -> MinerSchema:
     """Pause mining through the miner firmware, leaving the miner powered."""
-    return await _run_miner_action(
-        miner_id, action_service.pause_mining, "Failed to pause mining", config_service, adapter_service
-    )
+    return await _run_miner_action(miner_id, action_service.pause_mining, "Failed to pause mining", config_service)
 
 
 @router.post("/miners/{miner_id}/mining/resume", response_model=MinerSchema)
@@ -268,12 +229,9 @@ async def resume_mining(
     miner_id: EntityId,
     action_service: Annotated[MinerActionServiceInterface, Depends(get_miner_action_service)],
     config_service: Annotated[ConfigurationServiceInterface, Depends(get_config_service)],
-    adapter_service: Annotated[AdapterServiceInterface, Depends(get_adapter_service)],
 ) -> MinerSchema:
     """Resume mining through the miner firmware."""
-    return await _run_miner_action(
-        miner_id, action_service.resume_mining, "Failed to resume mining", config_service, adapter_service
-    )
+    return await _run_miner_action(miner_id, action_service.resume_mining, "Failed to resume mining", config_service)
 
 
 @router.post("/miners/{miner_id}/power/on", response_model=MinerSchema)
@@ -281,12 +239,9 @@ async def power_on_miner(
     miner_id: EntityId,
     action_service: Annotated[MinerActionServiceInterface, Depends(get_miner_action_service)],
     config_service: Annotated[ConfigurationServiceInterface, Depends(get_config_service)],
-    adapter_service: Annotated[AdapterServiceInterface, Depends(get_adapter_service)],
 ) -> MinerSchema:
     """Power the miner on, for example through a smart plug."""
-    return await _run_miner_action(
-        miner_id, action_service.power_on_miner, "Failed to power on miner", config_service, adapter_service
-    )
+    return await _run_miner_action(miner_id, action_service.power_on_miner, "Failed to power on miner", config_service)
 
 
 @router.post("/miners/{miner_id}/power/off", response_model=MinerSchema)
@@ -294,11 +249,10 @@ async def power_off_miner(
     miner_id: EntityId,
     action_service: Annotated[MinerActionServiceInterface, Depends(get_miner_action_service)],
     config_service: Annotated[ConfigurationServiceInterface, Depends(get_config_service)],
-    adapter_service: Annotated[AdapterServiceInterface, Depends(get_adapter_service)],
 ) -> MinerSchema:
     """Power the miner off, for example through a smart plug."""
     return await _run_miner_action(
-        miner_id, action_service.power_off_miner, "Failed to power off miner", config_service, adapter_service
+        miner_id, action_service.power_off_miner, "Failed to power off miner", config_service
     )
 
 

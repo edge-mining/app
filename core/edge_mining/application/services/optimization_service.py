@@ -13,6 +13,7 @@ from typing import Dict, List, Optional
 from edge_mining.application.interfaces import (
     AdapterServiceInterface,
     EventBusInterface,
+    MinerActionServiceInterface,
     OptimizationServiceInterface,
     SunFactoryInterface,
 )
@@ -36,23 +37,21 @@ from edge_mining.domain.home_load.value_objects import (
     LoadDeviceConsumption,
     LoadEnergyConsumption,
 )
-from edge_mining.application.services.miner_status_reader import MinerStatusReading, read_miner_status
+from edge_mining.application.services.miner_status_reader import read_miner_status
 from edge_mining.domain.miner.aggregate_roots import Miner
-from edge_mining.domain.miner.common import MinerFeatureType, MinerStatus, PowerStatus
-from edge_mining.domain.miner.events import MinerStateChangedEvent
-from edge_mining.domain.miner.exceptions import MinerError
+from edge_mining.domain.miner.common import MinerAction, MinerFeatureType
+from edge_mining.domain.miner.exceptions import MinerBusyError, MinerError
 from edge_mining.domain.miner.ports import (
     HashboardMonitorPort,
     HashrateMonitorPort,
     InternalFanSpeedMonitorPort,
-    MinerFeaturePort,
     MinerRepository,
     MiningControlPort,
     OperationalMonitorPort,
     PowerControlPort,
     PowerMonitorPort,
 )
-from edge_mining.domain.miner.value_objects import MinerStateSnapshot
+from edge_mining.domain.miner.value_objects import ActionOrigin, MinerActionRequest, MinerStateSnapshot
 from edge_mining.domain.notification.ports import NotificationPort
 from edge_mining.domain.optimization_unit.aggregate_roots import EnergyOptimizationUnit
 from edge_mining.domain.optimization_unit.events import RuleEngagedEvent
@@ -90,6 +89,7 @@ class OptimizationService(OptimizationServiceInterface):
         forecast_mix_alpha: float = 0.5,
         forecast_mix_beta: float = 0.5,
         climate_zone_repo: Optional[ClimateZoneRepository] = None,
+        miner_action_service: Optional[MinerActionServiceInterface] = None,
     ):
         # Domains
 
@@ -106,6 +106,9 @@ class OptimizationService(OptimizationServiceInterface):
         self.adapter_service = adapter_service
         self._event_bus = event_bus
         self.logger = logger
+
+        # Every action on a miner goes through the miner action service
+        self.miner_action_service = miner_action_service
 
         # Forecast blending (α/β mix of forecast with last real measurement)
         self.forecast_mix_alpha = forecast_mix_alpha
@@ -1044,13 +1047,11 @@ class OptimizationService(OptimizationServiceInterface):
             )
             return
 
-        # Mining control first; a miner with power control only is switched on and off.
+        # The miner must be controllable: through its firmware or its power (e.g. a smart plug).
         mining_port = await self.adapter_service.get_miner_feature_port(miner, MinerFeatureType.MINING_CONTROL)
         power_ctrl_port = await self.adapter_service.get_miner_feature_port(miner, MinerFeatureType.POWER_CONTROL)
-        if not mining_port:
-            mining_port = power_ctrl_port
 
-        if not mining_port:
+        if not isinstance(mining_port, MiningControlPort) and not isinstance(power_ctrl_port, PowerControlPort):
             if self.logger:
                 self.logger.error(
                     f"No mining control port available "
@@ -1159,15 +1160,7 @@ class OptimizationService(OptimizationServiceInterface):
                     )
                 )
 
-            await self._execute_miner_decision(
-                mining_port,
-                power_ctrl_port,
-                miner,
-                decision,
-                reading,
-                notifiers,
-                optimization_unit.name,
-            )
+            await self._execute_miner_decision(miner, decision, optimization_unit, policy)
 
         except (MinerError, PolicyError) as e:
             if self.logger:
@@ -1194,89 +1187,41 @@ class OptimizationService(OptimizationServiceInterface):
 
     async def _execute_miner_decision(
         self,
-        mining_port: MinerFeaturePort,
-        power_ctrl_port: Optional[MinerFeaturePort],
         miner: Miner,
         decision: MiningDecision,
-        reading: MinerStatusReading,
-        notifiers: List[NotificationPort],
-        unit_name: str,
-    ):
-        miner_id = miner.id
-        current_status = reading.status
-        action_taken = False
-        success = False
-        message_suffix = f" (Optimization Unit: {unit_name})"
-
-        if decision == MiningDecision.START_MINING and current_status != MinerStatus.ON:
+        optimization_unit: EnergyOptimizationUnit,
+        policy: OptimizationPolicy,
+    ) -> None:
+        """Turn the policy decision into an action on the miner, run by the miner action service."""
+        actions = {
+            MiningDecision.START_MINING: MinerAction.START,
+            MiningDecision.STOP_MINING: MinerAction.STOP,
+        }
+        action = actions.get(decision)
+        if action is None:
             if self.logger:
-                self.logger.info(f"Executing START for miner {miner_id} via {type(mining_port).__name__}")
-            if isinstance(power_ctrl_port, PowerControlPort) and reading.power == PowerStatus.OFF:
-                # The firmware cannot answer without power: switch the miner on first.
-                success = await power_ctrl_port.power_on()
-            elif isinstance(mining_port, MiningControlPort):
-                success = await mining_port.start_mining()
-            elif isinstance(mining_port, PowerControlPort):
-                success = await mining_port.power_on()
-            action_taken = True
-            if success:
-                await self._notify_unit(
-                    notifiers,
-                    f"Miner Started: {miner_id}",
-                    f"Miner {miner_id} was started." + message_suffix,
-                )
-            else:
-                await self._notify_unit(
-                    notifiers,
-                    f"Miner Start Failed: {miner_id}",
-                    f"Attempt to start miner {miner_id} failed." + message_suffix,
-                )
+                self.logger.debug(f"No action for miner {miner.id} (Decision: {decision.name}).")
+            return
 
-        elif decision == MiningDecision.STOP_MINING and current_status == MinerStatus.ON:
+        if not self.miner_action_service:
             if self.logger:
-                self.logger.info(f"Executing STOP for miner {miner_id} via {type(mining_port).__name__}")
-            if isinstance(mining_port, MiningControlPort):
-                success = await mining_port.stop_mining()
-            elif isinstance(mining_port, PowerControlPort):
-                success = await mining_port.power_off()
-            action_taken = True
-            if success:
-                await self._notify_unit(
-                    notifiers,
-                    f"Miner Stopped: {miner_id}",
-                    f"Miner {miner_id} was stopped." + message_suffix,
-                )
-            else:
-                await self._notify_unit(
-                    notifiers,
-                    f"Miner Stop Failed: {miner_id}",
-                    f"Attempt to stop miner {miner_id} failed." + message_suffix,
-                )
+                self.logger.error(f"No miner action service: cannot {action.value} miner {miner.id}.")
+            return
 
-        if action_taken:
-            if not success:
-                if self.logger:
-                    self.logger.error(
-                        f"Command {decision.name} for miner {miner_id} "
-                        f"failed using controller {type(mining_port).__name__}."
-                    )
-            else:
-                # Get new miner state to publish in the event
-                new_status = (await read_miner_status(self.adapter_service, miner, self.logger)).status
-
-                # Publish miner state changed event
-                if self._event_bus:
-                    await self._event_bus.publish(
-                        MinerStateChangedEvent(
-                            miner_id=miner_id,
-                            miner_name=miner.name,
-                            old_status=current_status,
-                            new_status=new_status,
-                        )
-                    )
-        else:
+        request = MinerActionRequest(
+            miner_id=miner.id,
+            action=action,
+            origin=ActionOrigin.optimization(
+                optimization_unit_id=optimization_unit.id,
+                optimization_unit_name=optimization_unit.name,
+                policy_id=policy.id,
+                policy_name=policy.name,
+            ),
+        )
+        try:
+            await self.miner_action_service.execute(request)
+        except MinerBusyError:
             if self.logger:
-                self.logger.debug(
-                    f"No action taken for miner {miner_id} (Decision: {decision.name}, "
-                    f"Current Status: {current_status.name})."
+                self.logger.info(
+                    f"Miner {miner.id} has an action in progress: {action.value} skipped until the next run."
                 )

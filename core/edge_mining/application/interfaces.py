@@ -32,7 +32,14 @@ from edge_mining.domain.miner.aggregate_roots import Miner
 from edge_mining.domain.miner.common import MinerControllerAdapter, MinerFeatureType
 from edge_mining.domain.miner.entities import MinerController
 from edge_mining.domain.miner.ports import MinerFeaturePort
-from edge_mining.domain.miner.value_objects import HashRate, MinerInfo, MinerLimit, MinerStateSnapshot
+from edge_mining.domain.miner.value_objects import (
+    HashRate,
+    MinerActionRequest,
+    MinerActionResult,
+    MinerInfo,
+    MinerLimit,
+    MinerStateSnapshot,
+)
 from edge_mining.domain.notification.common import NotificationAdapter
 from edge_mining.domain.notification.entities import Notifier
 from edge_mining.domain.notification.ports import NotificationPort
@@ -212,27 +219,31 @@ class MinerActionServiceInterface(ABC):
     """Base interface for miner action services in the Edge Mining application."""
 
     @abstractmethod
-    async def start_miner(self, miner_id: EntityId, notifiers: List[NotificationPort]) -> bool:
+    async def execute(self, request: MinerActionRequest) -> MinerActionResult:
+        """Execute an action on a miner: the single entry point for every miner action."""
+
+    @abstractmethod
+    async def start_miner(self, miner_id: EntityId) -> bool:
         """Start a specific miner."""
 
     @abstractmethod
-    async def stop_miner(self, miner_id: EntityId, notifiers: List[NotificationPort]) -> bool:
+    async def stop_miner(self, miner_id: EntityId) -> bool:
         """Stop a specific miner."""
 
     @abstractmethod
-    async def pause_mining(self, miner_id: EntityId, notifiers: List[NotificationPort]) -> bool:
+    async def pause_mining(self, miner_id: EntityId) -> bool:
         """Pause mining on a specific miner, leaving it powered."""
 
     @abstractmethod
-    async def resume_mining(self, miner_id: EntityId, notifiers: List[NotificationPort]) -> bool:
+    async def resume_mining(self, miner_id: EntityId) -> bool:
         """Resume mining on a specific miner."""
 
     @abstractmethod
-    async def power_on_miner(self, miner_id: EntityId, notifiers: List[NotificationPort]) -> bool:
+    async def power_on_miner(self, miner_id: EntityId) -> bool:
         """Power on a specific miner."""
 
     @abstractmethod
-    async def power_off_miner(self, miner_id: EntityId, notifiers: List[NotificationPort]) -> bool:
+    async def power_off_miner(self, miner_id: EntityId) -> bool:
         """Power off a specific miner."""
 
     @abstractmethod

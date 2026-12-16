@@ -1,10 +1,18 @@
 """Collection of Value Objects for the Mining Device Management domain of the Edge Mining application."""
 
 from dataclasses import dataclass, field
-from typing import List, Optional
+from typing import List, Optional, Tuple
 
 from edge_mining.domain.common import EntityId, ValueObject, Watts
-from edge_mining.domain.miner.common import MinerFeatureType, MinerStatus, MiningStatus, PowerStatus
+from edge_mining.domain.miner.common import (
+    ActionOriginType,
+    MinerAction,
+    MinerActionStep,
+    MinerFeatureType,
+    MinerStatus,
+    MiningStatus,
+    PowerStatus,
+)
 
 
 @dataclass(frozen=True)
@@ -155,3 +163,87 @@ class MinerStateSnapshot(ValueObject):
             return None
         avg = round(sum(t.value for t in temps) / len(temps), 1)
         return Temperature(value=avg, unit=temps[0].unit)
+
+
+@dataclass(frozen=True)
+class ActionOrigin(ValueObject):
+    """Who requested an action on a miner.
+
+    For an action decided by an optimization unit, the unit and its policy are
+    kept, with their names, so that whoever reports the action needs no lookup.
+    """
+
+    type: ActionOriginType = ActionOriginType.MANUAL
+    optimization_unit_id: Optional[EntityId] = None
+    optimization_unit_name: Optional[str] = None
+    policy_id: Optional[EntityId] = None
+    policy_name: Optional[str] = None
+
+    @classmethod
+    def manual(cls) -> "ActionOrigin":
+        """An action requested by a user."""
+        return cls(type=ActionOriginType.MANUAL)
+
+    @classmethod
+    def optimization(
+        cls,
+        optimization_unit_id: Optional[EntityId],
+        optimization_unit_name: str,
+        policy_id: Optional[EntityId] = None,
+        policy_name: Optional[str] = None,
+    ) -> "ActionOrigin":
+        """An action decided by the policy of an optimization unit."""
+        return cls(
+            type=ActionOriginType.OPTIMIZATION,
+            optimization_unit_id=optimization_unit_id,
+            optimization_unit_name=optimization_unit_name,
+            policy_id=policy_id,
+            policy_name=policy_name,
+        )
+
+
+@dataclass(frozen=True)
+class MinerActionRequest(ValueObject):
+    """A request to execute an action on a miner."""
+
+    miner_id: EntityId
+    action: MinerAction
+    origin: ActionOrigin = field(default_factory=ActionOrigin.manual)
+
+
+@dataclass(frozen=True)
+class MinerActionPlan(ValueObject):
+    """How to execute an action on a miner.
+
+    ``steps`` are alternatives tried in order: the first one that succeeds
+    completes the action. No steps means the miner is already in the requested
+    state, as told by ``skipped_reason``.
+    """
+
+    steps: Tuple[MinerActionStep, ...] = ()
+    skipped_reason: Optional[str] = None
+
+    @property
+    def is_noop(self) -> bool:
+        """Whether there is nothing to do."""
+        return not self.steps
+
+
+@dataclass(frozen=True)
+class MinerActionResult(ValueObject):
+    """The outcome of an action on a miner."""
+
+    miner_id: EntityId
+    action: MinerAction
+    origin: ActionOrigin
+    success: bool
+    steps: Tuple[MinerActionStep, ...] = ()  # The steps actually sent, in order
+    skipped_reason: Optional[str] = None
+    error: Optional[str] = None  # The error of the last step that failed, if any
+    old_status: MinerStatus = MinerStatus.UNKNOWN
+    new_status: MinerStatus = MinerStatus.UNKNOWN
+
+    @property
+    def skipped(self) -> bool:
+        """Whether nothing was done because the miner was already in the requested state."""
+        return self.skipped_reason is not None
