@@ -4,6 +4,8 @@ from abc import ABC, abstractmethod
 from datetime import datetime
 from typing import Any, Callable, Dict, List, Optional, Type
 
+from edge_mining.domain.automation.aggregate_roots import MinerActionHook
+from edge_mining.domain.automation.value_objects import HookExecutionReport, HookStep, HookTrigger
 from edge_mining.domain.climate.common import ClimateMonitorAdapter
 from edge_mining.domain.climate.entities import ClimateMonitor, ClimateZone
 from edge_mining.domain.climate.ports import ClimateMonitorPort
@@ -29,10 +31,11 @@ from edge_mining.domain.home_load.common import (
 from edge_mining.domain.home_load.ports import EnergyLoadForecastProviderPort, EnergyLoadHistoryProviderPort
 from edge_mining.domain.home_load.value_objects import HomeLoadPowerPoint, LoadTrainingResult
 from edge_mining.domain.miner.aggregate_roots import Miner
-from edge_mining.domain.miner.common import MinerControllerAdapter, MinerFeatureType
+from edge_mining.domain.miner.common import MinerAction, MinerControllerAdapter, MinerFeatureType
 from edge_mining.domain.miner.entities import MinerController
 from edge_mining.domain.miner.ports import MinerFeaturePort
 from edge_mining.domain.miner.value_objects import (
+    ActionOrigin,
     HashRate,
     MinerActionRequest,
     MinerActionResult,
@@ -213,6 +216,56 @@ class LoadForecastTrainingServiceInterface(ABC):
     @abstractmethod
     def delete_model(self, model_id: EntityId) -> None:
         """Delete a trained model by ID."""
+
+
+class MinerActionHookServiceInterface(ABC):
+    """Interface for the hooks run around the actions on miners."""
+
+    @abstractmethod
+    def list_hooks(self, miner_id: Optional[EntityId] = None) -> List[MinerActionHook]:
+        """The hooks of a miner, or every hook."""
+
+    @abstractmethod
+    def get_hook(self, hook_id: EntityId) -> MinerActionHook:
+        """A hook by its id."""
+
+    @abstractmethod
+    def add_hook(
+        self,
+        miner_id: EntityId,
+        name: str,
+        trigger: HookTrigger,
+        steps: List[HookStep],
+        enabled: bool = True,
+    ) -> MinerActionHook:
+        """Create a hook on a miner."""
+
+    @abstractmethod
+    def update_hook(
+        self,
+        hook_id: EntityId,
+        name: str,
+        trigger: HookTrigger,
+        steps: List[HookStep],
+        enabled: bool = True,
+    ) -> MinerActionHook:
+        """Replace the definition of a hook."""
+
+    @abstractmethod
+    def remove_hook(self, hook_id: EntityId) -> MinerActionHook:
+        """Delete a hook."""
+
+    @abstractmethod
+    async def run_before(self, miner: Miner, action: MinerAction, origin: ActionOrigin) -> Optional[str]:
+        """Run the before hooks of an action. Returns the reason when a step aborts the action."""
+
+    @abstractmethod
+    def cancel_pending(self, miner_id: EntityId) -> None:
+        """Cancel the after steps still waiting to run on a miner."""
+
+    @abstractmethod
+    async def dry_run(self, hook_id: EntityId, action: Optional[MinerAction] = None) -> HookExecutionReport:
+        """Check a hook without commanding the devices, sending messages or waiting."""
 
 
 class MinerActionServiceInterface(ABC):

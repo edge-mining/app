@@ -11,6 +11,7 @@ from edge_mining.adapters.domain.climate.fast_api.router import router as climat
 from edge_mining.adapters.domain.energy.fast_api.router import router as energy_router
 from edge_mining.adapters.domain.forecast.fast_api.router import router as forecast_router
 from edge_mining.adapters.domain.home_load.fast_api.router import router as home_load_router
+from edge_mining.adapters.domain.automation.fast_api.router import router as miner_hook_router
 from edge_mining.adapters.domain.miner.fast_api.router import router as miner_router
 from edge_mining.adapters.domain.notification.fast_api.router import router as notification_router
 from edge_mining.adapters.domain.optimization_unit.fast_api.router import router as optimization_unit_router
@@ -78,6 +79,7 @@ app.add_middleware(
 # Include routers
 app.include_router(energy_router, prefix="/api/v1", tags=["energy"])
 app.include_router(miner_router, prefix="/api/v1", tags=["mining"])
+app.include_router(miner_hook_router, prefix="/api/v1", tags=["automation"])
 app.include_router(policy_router, prefix="/api/v1", tags=["policy"])
 app.include_router(optimization_unit_router, prefix="/api/v1", tags=["optimization_unit"])
 app.include_router(external_services_router, prefix="/api/v1", tags=["external_services"])

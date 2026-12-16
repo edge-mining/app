@@ -11,6 +11,7 @@ all domain tables are properly registered.
 # The imports are used only for their side effects (table registration)
 # so we can safely ignore unused import warnings
 
+from edge_mining.adapters.domain.automation import tables as _automation_tables  # noqa: F401
 from edge_mining.adapters.domain.energy import tables as _energy_tables  # noqa: F401
 from edge_mining.adapters.domain.climate import tables as _climate_tables  # noqa: F401
 from edge_mining.adapters.domain.forecast import tables as _forecast_tables  # noqa: F401

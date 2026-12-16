@@ -9,6 +9,7 @@ from edge_mining.application.interfaces import (
     ConfigurationServiceInterface,
     HomeLoadHistoryServiceInterface,
     LoadForecastTrainingServiceInterface,
+    MinerActionHookServiceInterface,
     MinerActionServiceInterface,
     OptimizationServiceInterface,
 )
@@ -92,6 +93,13 @@ async def get_miner_action_service(
 ) -> MinerActionServiceInterface:
     """Get MinerActionService via dependency injection."""
     return container.services.miner_action_service
+
+
+async def get_miner_action_hook_service(
+    container: ServiceContainer = Depends(get_service_container),
+) -> MinerActionHookServiceInterface:
+    """Get MinerActionHookService via dependency injection."""
+    return container.services.miner_action_hook_service
 
 
 async def get_optimization_service(

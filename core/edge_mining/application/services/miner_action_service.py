@@ -2,7 +2,12 @@
 
 from typing import List, Optional, Set
 
-from edge_mining.application.interfaces import AdapterServiceInterface, EventBusInterface, MinerActionServiceInterface
+from edge_mining.application.interfaces import (
+    AdapterServiceInterface,
+    EventBusInterface,
+    MinerActionHookServiceInterface,
+    MinerActionServiceInterface,
+)
 from edge_mining.application.services.miner_status_reader import read_miner_status
 from edge_mining.domain.common import EntityId, Watts
 from edge_mining.domain.miner.aggregate_roots import Miner
@@ -61,9 +66,11 @@ class MinerActionService(MinerActionServiceInterface):
         miner_repo: MinerRepository,
         event_bus: Optional[EventBusInterface] = None,
         logger: Optional[LoggerPort] = None,
+        hook_service: Optional[MinerActionHookServiceInterface] = None,
     ):
         # Services
         self.adapter_service = adapter_service
+        self.hook_service = hook_service
 
         # Domains
         self.miner_repo = miner_repo
@@ -220,6 +227,25 @@ class MinerActionService(MinerActionServiceInterface):
             )
             await self._publish(miner, result)
             return result
+
+        if self.hook_service:
+            # A new action cancels what the previous one left to do on this miner
+            self.hook_service.cancel_pending(miner.id)
+            abort_reason = await self.hook_service.run_before(miner, request.action, request.origin)
+            if abort_reason:
+                if self.logger:
+                    self.logger.warning(f"Miner {miner.name}: {request.action.value} {abort_reason}.")
+                result = MinerActionResult(
+                    miner_id=miner.id,
+                    action=request.action,
+                    origin=request.origin,
+                    success=False,
+                    error=f"Action {abort_reason}",
+                    old_status=before.status,
+                    new_status=before.status,
+                )
+                await self._publish(miner, result)
+                return result
 
         sent: List[MinerActionStep] = []
         success = False

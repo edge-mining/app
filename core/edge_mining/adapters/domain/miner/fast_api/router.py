@@ -1,7 +1,7 @@
 """API Router for miner domain"""
 
 import uuid
-from typing import Annotated, Any, Awaitable, Callable, Dict, List, Optional, cast
+from typing import Annotated, Any, Dict, List, Optional, cast
 
 from fastapi import APIRouter, Depends, HTTPException
 
@@ -34,7 +34,7 @@ from edge_mining.application.interfaces import (
 )
 from edge_mining.domain.common import EntityId, Watts
 from edge_mining.domain.miner.aggregate_roots import Miner
-from edge_mining.domain.miner.common import MinerControllerAdapter, MinerFeatureType
+from edge_mining.domain.miner.common import MinerAction, MinerControllerAdapter, MinerFeatureType
 from edge_mining.domain.miner.exceptions import (
     MinerControllerAlreadyExistsError,
     MinerControllerConfigurationError,
@@ -43,6 +43,7 @@ from edge_mining.domain.miner.exceptions import (
     MinerNotActiveError,
     MinerNotFoundError,
 )
+from edge_mining.domain.miner.value_objects import ActionOrigin, MinerActionRequest
 from edge_mining.shared.external_services.common import ExternalServiceAdapter
 from edge_mining.shared.interfaces.config import Configuration, MinerControllerConfig
 
@@ -168,14 +169,22 @@ async def remove_miner(
 
 async def _run_miner_action(
     miner_id: EntityId,
-    action: Callable[[EntityId], Awaitable[bool]],
+    action: MinerAction,
     failure_detail: str,
+    action_service: MinerActionServiceInterface,
     config_service: ConfigurationServiceInterface,
 ) -> MinerSchema:
-    """Run an action on a miner and return the miner."""
+    """Run a manual action on a miner and return the miner.
+
+    A failed action answers with the reason it failed, when known.
+    """
     try:
-        if not await action(miner_id):
-            raise HTTPException(status_code=500, detail=failure_detail)
+        result = await action_service.execute(
+            MinerActionRequest(miner_id=miner_id, action=action, origin=ActionOrigin.manual())
+        )
+        if not result.success:
+            detail = f"{failure_detail}: {result.error}" if result.error else failure_detail
+            raise HTTPException(status_code=500, detail=detail)
 
         miner = config_service.get_miner(miner_id)
         if miner is None:
@@ -201,7 +210,7 @@ async def start_miner(
     config_service: Annotated[ConfigurationServiceInterface, Depends(get_config_service)],
 ) -> MinerSchema:
     """Start a miner: power it on if it is off, otherwise resume mining."""
-    return await _run_miner_action(miner_id, action_service.start_miner, "Failed to start miner", config_service)
+    return await _run_miner_action(miner_id, MinerAction.START, "Failed to start miner", action_service, config_service)
 
 
 @router.post("/miners/{miner_id}/stop", response_model=MinerSchema)
@@ -211,7 +220,7 @@ async def stop_miner(
     config_service: Annotated[ConfigurationServiceInterface, Depends(get_config_service)],
 ) -> MinerSchema:
     """Stop a miner: pause mining if possible, otherwise power it off."""
-    return await _run_miner_action(miner_id, action_service.stop_miner, "Failed to stop miner", config_service)
+    return await _run_miner_action(miner_id, MinerAction.STOP, "Failed to stop miner", action_service, config_service)
 
 
 @router.post("/miners/{miner_id}/mining/pause", response_model=MinerSchema)
@@ -221,7 +230,9 @@ async def pause_mining(
     config_service: Annotated[ConfigurationServiceInterface, Depends(get_config_service)],
 ) -> MinerSchema:
     """Pause mining through the miner firmware, leaving the miner powered."""
-    return await _run_miner_action(miner_id, action_service.pause_mining, "Failed to pause mining", config_service)
+    return await _run_miner_action(
+        miner_id, MinerAction.PAUSE, "Failed to pause mining", action_service, config_service
+    )
 
 
 @router.post("/miners/{miner_id}/mining/resume", response_model=MinerSchema)
@@ -231,7 +242,9 @@ async def resume_mining(
     config_service: Annotated[ConfigurationServiceInterface, Depends(get_config_service)],
 ) -> MinerSchema:
     """Resume mining through the miner firmware."""
-    return await _run_miner_action(miner_id, action_service.resume_mining, "Failed to resume mining", config_service)
+    return await _run_miner_action(
+        miner_id, MinerAction.RESUME, "Failed to resume mining", action_service, config_service
+    )
 
 
 @router.post("/miners/{miner_id}/power/on", response_model=MinerSchema)
@@ -241,7 +254,9 @@ async def power_on_miner(
     config_service: Annotated[ConfigurationServiceInterface, Depends(get_config_service)],
 ) -> MinerSchema:
     """Power the miner on, for example through a smart plug."""
-    return await _run_miner_action(miner_id, action_service.power_on_miner, "Failed to power on miner", config_service)
+    return await _run_miner_action(
+        miner_id, MinerAction.POWER_ON, "Failed to power on miner", action_service, config_service
+    )
 
 
 @router.post("/miners/{miner_id}/power/off", response_model=MinerSchema)
@@ -252,7 +267,7 @@ async def power_off_miner(
 ) -> MinerSchema:
     """Power the miner off, for example through a smart plug."""
     return await _run_miner_action(
-        miner_id, action_service.power_off_miner, "Failed to power off miner", config_service
+        miner_id, MinerAction.POWER_OFF, "Failed to power off miner", action_service, config_service
     )
 
 

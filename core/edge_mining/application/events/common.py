@@ -7,6 +7,7 @@ class ConfigurationUpdatedEventType(Enum):
     """Enum for the different types of configuration updates."""
 
     ENERGY_MONITOR = "energy_monitor"
+    MINER = "miner"
     MINER_CONTROLLER = "miner_controller"
     NOTIFIER = "notifier"
     EXTERNAL_SERVICE = "external_service"

@@ -1434,6 +1434,14 @@ class ConfigurationService(ConfigurationServiceInterface):
 
         self.miner_repo.remove(miner_id)
 
+        await self._event_bus.publish(
+            ConfigurationUpdatedEvent(
+                entity_type=ConfigurationUpdatedEventType.MINER,
+                entity_id=miner_id,
+                action=ConfigurationAction.REMOVED,
+            )
+        )
+
         return miner
 
     async def update_miner(
