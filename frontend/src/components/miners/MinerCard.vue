@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { MinerFeatureType, type Miner, type MinerStatus, type MinerStateSnapshot } from "../../core/models/miner";
 import { useMinerControllerStore } from "../../core/stores/minerControllerStore";
-import { computed, ref, watch } from "vue";
+import { computed, ref } from "vue";
 import {
   PhPlay,
   PhPause,
@@ -24,6 +24,8 @@ import { formatPower, formatHashRate, normalizeHashRate } from "../../core/utils
 const props = defineProps<{
   miner: Miner;
   state?: MinerStateSnapshot;
+  /** An action is in progress on the miner: its action buttons are disabled. */
+  processing?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -39,7 +41,7 @@ const emit = defineEmits<{
 
 const minerControllerStore = useMinerControllerStore();
 const showDeleteConfirm = ref(false);
-const isProcessing = ref(false);
+const isProcessing = computed(() => !!props.processing);
 
 const minerControllers = computed(() => {
   if (!props.miner.controller_ids?.length) return [];
@@ -85,16 +87,6 @@ const canPause = computed(
 const powerOnNext = computed(() => powerStatus.value === "off");
 const canTogglePower = computed(
   () => props.miner.active && hasPowerControl.value && !isProcessing.value
-);
-
-// Reset isProcessing when status changes
-watch(
-  currentStatus,
-  (newStatus, oldStatus) => {
-    if (newStatus !== oldStatus && isProcessing.value) {
-      isProcessing.value = false;
-    }
-  }
 );
 
 // Status configuration
@@ -237,19 +229,16 @@ function cancelDelete() {
 
 function handleStart() {
   if (!canStart.value) return;
-  isProcessing.value = true;
   emit("start", props.miner);
 }
 
 function handlePause() {
   if (!canPause.value) return;
-  isProcessing.value = true;
   emit("pause", props.miner);
 }
 
 function handlePower() {
   if (!canTogglePower.value) return;
-  isProcessing.value = true;
   emit("power", props.miner, powerOnNext.value);
 }
 

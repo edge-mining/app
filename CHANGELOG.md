@@ -42,6 +42,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Failed miner actions reported in the UI** (#88): a failed start, pause or power action on the Miners page now shows an error toast with the reason sent by the backend, instead of failing silently. The action buttons of the miner card are enabled again when the request completes, also after a failure or an action that leaves the status unchanged, instead of staying disabled until the page is reloaded. After a successful action the miner state is refreshed.
 - **The UI no longer hangs when a miner is unreachable** (#83). A single status request of an unreachable pyasic miner took 20 seconds or more. The settings page asked again every 2 seconds without waiting for the previous answer, so requests piled up and blocked the browser's other calls to the backend.
   - The pyasic controller probes an unreachable miner at most once every 30 seconds. Until then every feature call answers immediately with no value. Concurrent calls share a single probe, and the failure is logged once per probe instead of once per feature call.
   - The frontend sends at most one status request at a time for each miner. The miners settings page starts the next round only when the previous one has finished, every 5 seconds, and pauses while the browser tab is hidden.
