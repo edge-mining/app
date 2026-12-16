@@ -1,6 +1,7 @@
 """Collection of Value Objects for the Automation domain of the Edge Mining application."""
 
 from dataclasses import dataclass
+from datetime import datetime
 from typing import List, Optional, Tuple
 
 from edge_mining.domain.automation.common import (
@@ -161,3 +162,13 @@ class HookExecutionReport(ValueObject):
         return (
             not self.aborted and not self.cancelled and all(o.status != StepOutcomeStatus.FAILED for o in self.outcomes)
         )
+
+
+@dataclass(frozen=True)
+class HookRun(ValueObject):
+    """The last time a hook ran around an action: when, for which action and with which outcome."""
+
+    ran_at: datetime
+    action: MinerAction
+    origin_type: ActionOriginType
+    report: HookExecutionReport

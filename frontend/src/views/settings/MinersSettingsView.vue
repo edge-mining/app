@@ -5,6 +5,9 @@ import { useMinerStore } from "../../core/stores/minerStore";
 import { useMinerControllerStore } from "../../core/stores/minerControllerStore";
 import MinerCard from "../../components/miners/MinerCard.vue";
 import MinerFormModal from "../../components/miners/MinerFormModal.vue";
+import MinerHooksModal from "../../components/miners/hooks/MinerHooksModal.vue";
+import { useMinerHookStore } from "../../core/stores/minerHookStore";
+import { lastRunFailed } from "../../core/models/minerHook";
 import type { Miner, MinerFeature, MinerStatus } from "../../core/models/miner";
 import {
   PhPlus,
@@ -20,6 +23,22 @@ import { apiErrorMessage, formatPower, normalizeHashRate } from "../../core/util
 const appStore = useAppStore();
 const minerStore = useMinerStore();
 const minerControllerStore = useMinerControllerStore();
+const minerHookStore = useMinerHookStore();
+
+// Automations (hooks) of the miners
+const automationsMiner = ref<Miner | null>(null);
+
+function automationCount(miner: Miner): number {
+  return miner.id ? minerHookStore.hooksOf(miner.id).filter((h) => h.enabled).length : 0;
+}
+
+function automationFailed(miner: Miner): boolean {
+  return !!miner.id && minerHookStore.hooksOf(miner.id).some((h) => h.enabled && lastRunFailed(h));
+}
+
+function handleAutomations(miner: Miner) {
+  automationsMiner.value = miner;
+}
 
 // Modal state
 const showModal = ref(false);
@@ -135,6 +154,8 @@ async function pollMinersStatus() {
   statusTimer = undefined;
   if (!statusPolling || document.hidden) return;
   await refreshMinersStatus();
+  // The last outcome of the automations, also of those run after an action in the background
+  minerHookStore.loadHooks().catch(() => undefined);
   scheduleStatusPoll();
 }
 
@@ -150,6 +171,7 @@ function onVisibilityChange() {
 onMounted(async () => {
   await minerStore.loadMiners();
   minerControllerStore.loadMinerControllers();
+  minerHookStore.loadHooks();
   statusPolling = true;
   document.addEventListener("visibilitychange", onVisibilityChange);
   await pollMinersStatus();
@@ -288,6 +310,8 @@ function runMinerAction(miner: Miner, actionName: string, call: (minerId: string
     })
     .finally(() => {
       pendingActions.value.delete(minerId);
+      // Automations run before the action may have recorded their outcome
+      minerHookStore.loadMinerHooks(minerId).catch(() => undefined);
     });
 }
 
@@ -421,6 +445,9 @@ function getFilterCount(filter: string): number {
             :miner="miner"
             :state="miner.id ? minerStore.minerStates.get(miner.id) : undefined"
             :processing="!!miner.id && pendingActions.has(miner.id)"
+            :automation-count="automationCount(miner)"
+            :automation-failed="automationFailed(miner)"
+            @automations="handleAutomations"
             @edit="handleEdit"
             @delete="handleDelete"
             @start="handleStart"
@@ -470,6 +497,13 @@ function getFilterCount(filter: string): number {
           :is-edit="isEditMode"
           @close="handleCloseModal"
           @save="handleSave"
+        />
+
+        <!-- Automations Modal -->
+        <MinerHooksModal
+          :open="!!automationsMiner"
+          :miner="automationsMiner"
+          @close="automationsMiner = null"
         />
       </div>
     </div>

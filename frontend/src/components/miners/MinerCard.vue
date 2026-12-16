@@ -15,6 +15,7 @@ import {
   PhCircleNotch,
   PhWarningCircle,
   PhQuestion,
+  PhRobot,
 } from "@phosphor-icons/vue";
 import ConfirmDialog from "../ConfirmDialog.vue";
 import EdgeMiningCard, { type CardStyleConfig } from "../EdgeMiningCard.vue";
@@ -26,6 +27,10 @@ const props = defineProps<{
   state?: MinerStateSnapshot;
   /** An action is in progress on the miner: its action buttons are disabled. */
   processing?: boolean;
+  /** Number of enabled automations (hooks) on the miner. */
+  automationCount?: number;
+  /** The last run of one of the miner automations did not succeed. */
+  automationFailed?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -37,6 +42,7 @@ const emit = defineEmits<{
   refresh: [miner: Miner];
   activate: [miner: Miner];
   deactivate: [miner: Miner];
+  automations: [miner: Miner];
 }>();
 
 const minerControllerStore = useMinerControllerStore();
@@ -293,6 +299,12 @@ function handleDeactivate() {
 
     <!-- Actions -->
     <template #actions>
+      <button class="btn btn-ghost btn-sm btn-square hover:bg-secondary/20 relative" @click="emit('automations', miner)"
+        :title="automationFailed ? 'Automations: the last run of one did not succeed' : 'Automations'">
+        <PhRobot :size="18" :class="automationFailed ? 'text-warning' : 'text-secondary'" />
+        <span v-if="automationCount" class="absolute -top-1 -right-1 badge badge-xs"
+          :class="automationFailed ? 'badge-warning' : 'badge-secondary'">{{ automationCount }}</span>
+      </button>
       <button class="btn btn-ghost btn-sm btn-square hover:bg-primary/20" @click="handleEdit" title="Edit">
         <PhPencil :size="18" class="text-primary" />
       </button>

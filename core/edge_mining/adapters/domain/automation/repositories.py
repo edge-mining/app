@@ -10,6 +10,8 @@ from sqlalchemy import delete, insert, select, update
 from sqlalchemy.engine import Row
 
 from edge_mining.adapters.domain.automation.serialization import (
+    run_from_dict,
+    run_to_dict,
     step_from_dict,
     step_to_dict,
     trigger_from_dict,
@@ -20,6 +22,7 @@ from edge_mining.adapters.infrastructure.persistence.sqlalchemy.base import Base
 from edge_mining.domain.automation.aggregate_roots import MinerActionHook
 from edge_mining.domain.automation.exceptions import MinerActionHookNotFoundError
 from edge_mining.domain.automation.ports import MinerActionHookRepository
+from edge_mining.domain.automation.value_objects import HookRun
 from edge_mining.domain.common import EntityId
 
 
@@ -43,9 +46,17 @@ class InMemoryMinerActionHookRepository(MinerActionHookRepository):
         return [copy.deepcopy(h) for h in self._hooks.values() if h.miner_id == miner_id]
 
     def update(self, hook: MinerActionHook) -> None:
-        if hook.id not in self._hooks:
+        stored = self._hooks.get(hook.id)
+        if stored is None:
             raise MinerActionHookNotFoundError(f"Hook with ID {hook.id} not found.")
-        self._hooks[hook.id] = copy.deepcopy(hook)
+        updated = copy.deepcopy(hook)
+        updated.last_run = stored.last_run
+        self._hooks[hook.id] = updated
+
+    def save_last_run(self, hook_id: EntityId, run: HookRun) -> None:
+        stored = self._hooks.get(hook_id)
+        if stored is not None:
+            stored.last_run = run
 
     def remove(self, hook_id: EntityId) -> None:
         self._hooks.pop(hook_id, None)
@@ -73,13 +84,21 @@ class SqlAlchemyMinerActionHookRepository(MinerActionHookRepository):
 
     @staticmethod
     def _to_hook(row: Row) -> MinerActionHook:
+        hook_id = EntityId(uuid.UUID(row.id))
+        last_run: Optional[HookRun] = None
+        if row.last_run:
+            try:
+                last_run = run_from_dict(json.loads(row.last_run), hook_id, row.name)
+            except (ValueError, KeyError, TypeError):
+                last_run = None
         return MinerActionHook(
-            id=EntityId(uuid.UUID(row.id)),
+            id=hook_id,
             miner_id=EntityId(uuid.UUID(row.miner_id)),
             name=row.name,
             enabled=bool(row.enabled),
             trigger=trigger_from_dict(json.loads(row.trigger)),
             steps=[step_from_dict(s) for s in json.loads(row.steps)],
+            last_run=last_run,
         )
 
     def _query(self, *where: Any) -> List[MinerActionHook]:
@@ -116,6 +135,15 @@ class SqlAlchemyMinerActionHookRepository(MinerActionHookRepository):
         session.commit()
         if result.rowcount == 0:  # type: ignore[attr-defined]
             raise MinerActionHookNotFoundError(f"Hook with ID {hook.id} not found.")
+
+    def save_last_run(self, hook_id: EntityId, run: HookRun) -> None:
+        session = self._db.get_session()
+        session.execute(
+            update(miner_action_hooks_table)
+            .where(miner_action_hooks_table.c.id == str(hook_id))
+            .values(last_run=json.dumps(run_to_dict(run)))
+        )
+        session.commit()
 
     def remove(self, hook_id: EntityId) -> None:
         session = self._db.get_session()
