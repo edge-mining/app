@@ -32,7 +32,7 @@ function getAdapterIcon(type: string) {
   const icons: Record<string, typeof PhGear> = {
     dummy: PhLego,
     pyasic: PhHardDrive,
-    generic_socket_home_assistant_api: PhPlug,
+    home_assistant_api: PhPlug,
   };
   return icons[type.toLowerCase()] || PhGear;
 }
