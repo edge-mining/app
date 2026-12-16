@@ -26,7 +26,7 @@ from edge_mining.domain.miner.common import (
 )
 from edge_mining.domain.miner.events import MinerActionCompletedEvent, MinerStateChangedEvent
 from edge_mining.domain.miner.exceptions import MinerBusyError, MinerNotActiveError
-from edge_mining.domain.miner.value_objects import ActionOrigin, MinerActionRequest
+from edge_mining.domain.miner.value_objects import ActionOrigin, MinerActionRequest, MinerActionResult
 from edge_mining.domain.optimization_unit.aggregate_roots import EnergyOptimizationUnit
 from edge_mining.domain.policy.aggregate_roots import OptimizationPolicy
 from edge_mining.domain.policy.common import MiningDecision
@@ -330,9 +330,28 @@ class TestNotifications:
 class TestApi:
     @pytest.mark.asyncio
     async def test_busy_miner_answers_409(self):
-        async def busy(miner_id):
-            raise MinerBusyError("Another action is in progress on miner S19.")
+        actions = MagicMock()
+        actions.execute = AsyncMock(side_effect=MinerBusyError("Another action is in progress on miner S19."))
 
         with pytest.raises(HTTPException) as error:
-            await _run_miner_action(uuid.uuid4(), busy, "Failed", MagicMock())
+            await _run_miner_action(uuid.uuid4(), MinerAction.START, "Failed", actions, MagicMock())
         assert error.value.status_code == 409
+
+    @pytest.mark.asyncio
+    async def test_failed_action_answers_with_its_reason(self):
+        miner_id = uuid.uuid4()
+        actions = MagicMock()
+        actions.execute = AsyncMock(
+            return_value=MinerActionResult(
+                miner_id=miner_id,
+                action=MinerAction.START,
+                origin=ActionOrigin.manual(),
+                success=False,
+                error="Action aborted by hook 'Fan': step 1 failed",
+            )
+        )
+
+        with pytest.raises(HTTPException) as error:
+            await _run_miner_action(miner_id, MinerAction.START, "Failed to start miner", actions, MagicMock())
+        assert error.value.status_code == 500
+        assert error.value.detail == "Failed to start miner: Action aborted by hook 'Fan': step 1 failed"

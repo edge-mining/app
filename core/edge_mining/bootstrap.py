@@ -72,6 +72,10 @@ from edge_mining.adapters.infrastructure.external_services.repositories import (
     SqlAlchemyExternalServiceRepository,
     SqliteExternalServiceRepository,
 )
+from edge_mining.adapters.domain.automation.repositories import (
+    InMemoryMinerActionHookRepository,
+    SqlAlchemyMinerActionHookRepository,
+)
 from edge_mining.adapters.domain.climate.repositories import (
     InMemoryClimateMonitorRepository,
     InMemoryClimateZoneRepository,
@@ -88,6 +92,8 @@ from edge_mining.application.services.adapter_service import AdapterService
 from edge_mining.application.services.configuration_service import ConfigurationService
 from edge_mining.application.services.home_load_history_service import HomeLoadHistoryService
 from edge_mining.application.services.load_forecast_training_service import LoadForecastModelTrainingService
+from edge_mining.application.services.miner_action_hook_service import MinerActionHookService
+from edge_mining.domain.automation.ports import MinerActionHookRepository
 from edge_mining.application.services.miner_action_notifications import MinerActionNotificationHandler
 from edge_mining.application.services.miner_action_service import MinerActionService
 from edge_mining.application.services.optimization_service import OptimizationService
@@ -202,6 +208,7 @@ def configure_persistence(logger: LoggerPort, settings: AppSettings) -> Persiste
         external_service_repo = InMemoryExternalServiceRepository()
         climate_zone_repo = InMemoryClimateZoneRepository()
         climate_monitor_repo = InMemoryClimateMonitorRepository()
+        miner_action_hook_repo: MinerActionHookRepository = InMemoryMinerActionHookRepository()
 
         logger.debug("Using InMemory persistence adapters.")
     elif persistence_adapter == PersistenceAdapter.SQLITE:
@@ -229,6 +236,7 @@ def configure_persistence(logger: LoggerPort, settings: AppSettings) -> Persiste
         external_service_repo = SqliteExternalServiceRepository(db=sqlite_db)
         climate_zone_repo = InMemoryClimateZoneRepository()
         climate_monitor_repo = InMemoryClimateMonitorRepository()
+        miner_action_hook_repo = InMemoryMinerActionHookRepository()
 
         # user_repo: UserRepository = SqliteUserRepository(
         #   db_path=db_path, logger=logger
@@ -257,6 +265,7 @@ def configure_persistence(logger: LoggerPort, settings: AppSettings) -> Persiste
         external_service_repo = SqlAlchemyExternalServiceRepository(db=sqlalchemy_db)
         climate_zone_repo = SqlAlchemyClimateZoneRepository(db=sqlalchemy_db)
         climate_monitor_repo = SqlAlchemyClimateMonitorRepository(db=sqlalchemy_db)
+        miner_action_hook_repo = SqlAlchemyMinerActionHookRepository(db=sqlalchemy_db)
 
         # user_repo: UserRepository = SqliteUserRepository(
         #   db_path=db_path, logger=logger
@@ -312,6 +321,7 @@ def configure_persistence(logger: LoggerPort, settings: AppSettings) -> Persiste
         settings_repo=settings_repo,
         climate_zone_repo=climate_zone_repo,
         climate_monitor_repo=climate_monitor_repo,
+        miner_action_hook_repo=miner_action_hook_repo,
     )
 
     return persistence_settings
@@ -374,11 +384,22 @@ def configure_dependencies(logger: LoggerPort, settings: AppSettings) -> Service
     system_configuration_handler = SystemConfigurationHandler(sun_factory=sun_factory, logger=logger)
     system_configuration_handler.subscribe(event_bus)
 
+    # Hooks run before and after the actions on miners
+    miner_action_hook_service = MinerActionHookService(
+        adapter_service=adapter_service,
+        hook_repo=persistence_settings.miner_action_hook_repo,
+        miner_repo=persistence_settings.miner_repo,
+        event_bus=event_bus,
+        logger=logger,
+    )
+    miner_action_hook_service.subscribe(event_bus)
+
     miner_action_service = MinerActionService(
         adapter_service=adapter_service,
         miner_repo=persistence_settings.miner_repo,
         event_bus=event_bus,
         logger=logger,
+        hook_service=miner_action_hook_service,
     )
 
     # Notifications for every completed miner action, manual or automatic
@@ -424,6 +445,7 @@ def configure_dependencies(logger: LoggerPort, settings: AppSettings) -> Service
         adapter_service=adapter_service,
         optimization_service=optimization_service,
         miner_action_service=miner_action_service,
+        miner_action_hook_service=miner_action_hook_service,
         configuration_service=config_service,
         home_load_history_service=home_load_history_service,
         load_forecast_training_service=load_forecast_training_service,

@@ -5,6 +5,7 @@ from enum import Enum
 from typing import Optional
 
 from edge_mining.application.interfaces import (
+    MinerActionHookServiceInterface,
     MinerActionServiceInterface,
     AdapterServiceInterface,
     ConfigurationServiceInterface,
@@ -13,6 +14,7 @@ from edge_mining.application.interfaces import (
     LoadForecastTrainingServiceInterface,
     OptimizationServiceInterface,
 )
+from edge_mining.domain.automation.ports import MinerActionHookRepository
 from edge_mining.domain.climate.ports import ClimateMonitorRepository, ClimateZoneRepository
 from edge_mining.domain.energy.ports import (
     EnergyMonitorRepository,
@@ -64,6 +66,7 @@ class PersistenceSettings:
     settings_repo: SettingsRepository
     climate_zone_repo: ClimateZoneRepository
     climate_monitor_repo: ClimateMonitorRepository
+    miner_action_hook_repo: MinerActionHookRepository
 
 
 @dataclass(frozen=True)
@@ -73,6 +76,7 @@ class Services:
     adapter_service: AdapterServiceInterface
     optimization_service: OptimizationServiceInterface
     miner_action_service: MinerActionServiceInterface
+    miner_action_hook_service: MinerActionHookServiceInterface
     configuration_service: ConfigurationServiceInterface
     home_load_history_service: HomeLoadHistoryServiceInterface
     load_forecast_training_service: Optional[LoadForecastTrainingServiceInterface]
